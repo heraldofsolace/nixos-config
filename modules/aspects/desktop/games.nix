@@ -137,25 +137,16 @@
       hardware.graphics = {
         enable = true;
         enable32Bit = true;
-        # These used to come from the main (stable) pkgs. hardware.graphics
-        # unions extraPackages' lib/ dirs straight into /run/opengl-driver
-        # alongside `package` (pkgs-unstable.mesa, set in hyprland.nix), so
-        # the vulkan-loader actually served there was stable's 1.4.341.0 -
-        # built against stable glibc - while the radv ICD it has to dlopen
-        # is unstable mesa 26.2.6, whose LLVM backend needs GLIBC_2.44.
-        # dlopen can't satisfy that from a process already running on
-        # stable's older glibc, so vkEnumeratePhysicalDevices fails
-        # outright ("GLIBC_2.44 not found", confirmed by running stable
-        # vulkan-tools' vulkaninfo directly against this live ICD - it
-        # fails the same way; the unstable build of the same tool doesn't).
-        # Steam injects this exact /run/opengl-driver into every game's
-        # pressure-vessel sandbox, which is what crashed Visage
-        # (Visage-Win64-Shipping.exe, SIGSEGV, confirmed via coredumpctl -
-        # the stable vulkan-loader-1.4.363.0 the old extraPackages set
-        # pulled in was loaded in the crashing process). Sourcing all
-        # three from the same pkgs-unstable snapshot as `package` removes
-        # the skew.
-        extraPackages = with pkgs-unstable; [
+        # Everything in /run/opengl-driver must come from the same mesa
+        # generation and the same glibc as `package` (pkgs.mesa, set in
+        # hyprland.nix - the driver was briefly pkgs-unstable.mesa 26.2.6,
+        # built against glibc 2.44, which made its RADV ICD undloadable by
+        # stable-built processes: "GLIBC_2.44 not found" from libLLVM, and
+        # a SIGSEGV in Visage through the pressure-vessel sandbox). With
+        # the driver back on the main stable pin, these layers must be
+        # stable again so the loader, the ICD and the system glibc stay in
+        # lockstep.
+        extraPackages = with pkgs; [
           vulkan-loader
           vulkan-validation-layers
           vulkan-extension-layer

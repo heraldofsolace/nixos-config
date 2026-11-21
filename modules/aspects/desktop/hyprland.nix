@@ -130,12 +130,13 @@ in
         # nixpkgs' hyprland under CI; real systems keep the flake packages.
         package =
           if ci then pkgs.hyprland else inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-        # make sure to also set the portal package, so that they are in sync
-        portalPackage =
-          if ci then
-            pkgs.xdg-desktop-portal-hyprland
-          else
-            inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+        # The portal must link the same mesa client generation as the driver
+        # that /run/opengl-driver serves (hyprwm/Hyprland#5148: "DRI driver
+        # not from this Mesa build"). The driver is pkgs.mesa from this pin
+        # (see hardware.graphics below), so the portal comes from the same
+        # pin instead of the hyprland flake, whose nixpkgs lock carries a
+        # newer mesa than the driver.
+        portalPackage = pkgs.xdg-desktop-portal-hyprland;
       };
       services.displayManager.sddm.enable = lib.mkForce false;
       security.pam.services.hyprlock = { };
@@ -150,11 +151,21 @@ in
       };
 
       hardware.graphics = {
-        package = pkgs-unstable.mesa;
+        # The runtime driver in /run/opengl-driver must be loadable by every
+        # consumer: XWayland (26.0.3), glvnd, Steam, gamescope - all built from
+        # this same nixos-26.05 pin and therefore against its glibc 2.42. The
+        # previous pkgs-unstable.mesa (26.2.6) was built against glibc 2.44 and
+        # failed to dlopen in stable-built processes: XWayland glamor fell back
+        # to software accel ("failed to setup GBM backend"), which disabled
+        # DRI3 and crashed every Vulkan-presenting app outside the Steam
+        # container (Clair Obscur: Expedition 33, gamescope). Hyprland and the
+        # portal tolerate a one-minor client skew (5148), and the flake clients
+        # (26.1.3) stay within that tolerance against this driver.
+        package = pkgs.mesa;
 
         # if you also want 32-bit support (e.g for Steam)
         enable32Bit = true;
-        package32 = pkgs-unstable.pkgsi686Linux.mesa;
+        package32 = pkgs.pkgsi686Linux.mesa;
         enable = true;
       };
 
@@ -218,18 +229,16 @@ in
 
       # The module's own default_session.command (lib.mkDefault, so this
       # plain assignment overrides it) hardcodes pkgs.cage from the main
-      # nixpkgs pin. That cage links against mesa-libgbm 26.0.3, but
-      # hardware.graphics.package above overrides the *runtime* driver
-      # /run/opengl-driver serves to pkgs-unstable's mesa - a different
-      # build. Hyprland itself is consistent (built from the same
-      # pkgs-unstable), but cage's EGL init failed outright against the
-      # mismatched driver ("EGL_EXT_platform_base not supported", verified
-      # by capturing cage's actual stderr, which greetd otherwise routes
-      # straight to the VT and never into the journal). Using cage from
-      # the same pkgs-unstable snapshot keeps it ABI-consistent with
-      # whatever mesa build is actually being served.
+      # nixpkgs pin. cage must stay ABI-consistent with the driver that
+      # /run/opengl-driver serves (hyprwm/Hyprland#5148 class of failure):
+      # while the driver was pkgs-unstable.mesa that meant pkgs-unstable.cage;
+      # now that the driver is pkgs.mesa (see hardware.graphics above), the
+      # main-pin cage is again the consistent choice. The historical failure
+      # ("EGL_EXT_platform_base not supported", captured from cage's stderr)
+      # was the 26.0.3-client vs unstable-driver combination, not the main
+      # pin itself.
       services.greetd.settings.default_session.command =
-        "${pkgs.dbus}/bin/dbus-run-session ${lib.getExe pkgs-unstable.cage} "
+        "${pkgs.dbus}/bin/dbus-run-session ${lib.getExe pkgs.cage} "
         + lib.escapeShellArgs config.programs.regreet.cageArgs
         + " -- ${lib.getExe config.programs.regreet.package}";
 
@@ -250,13 +259,14 @@ in
     }:
     let
       terminal = "waveterm";
-      # Same nixpkgs snapshot hardware.graphics.package (in blazar.hyprland.
-      # nixos above) pulls mesa from. wezterm-gui from the main nixpkgs pin
-      # crashes on startup against that overridden runtime mesa/EGL driver
-      # - a documented nixpkgs regression (NixOS/nixpkgs#436438): a
-      # wayland-client version mismatch between an app's build and what
-      # Mesa 25.2+ expects. Sourcing wezterm from the same pkgs-unstable
-      # snapshot keeps it version-consistent, same fix as cage's.
+      # The runtime mesa driver is now pkgs.mesa (blazar.hyprland.nixos
+      # above), so wezterm from the main pin would be driver-consistent
+      # again - but it still crashes on startup against Mesa 25.2+ (a
+      # documented nixpkgs regression, NixOS/nixpkgs#436438: wayland-client
+      # version mismatch between the app's build and what Mesa expects),
+      # so wezterm stays sourced from pkgs-unstable. Hyprland-class
+      # one-minor client skew against the driver is tolerated (same
+      # tolerance as the flake Hyprland itself).
       pkgs-unstable = lib'.unstableUnfree pkgs.stdenv.hostPlatform.system;
       # Hourly wallpapers go through the shared monochrome step (16-step
       # blue-grey ramp from base00 to base07), same helper stylix.image uses.

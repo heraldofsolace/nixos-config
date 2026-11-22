@@ -1,4 +1,4 @@
-{ inputs, lib', ... }: {
+{ lib', ... }: {
   blazar.desktop._.messaging._.vesktop.homeManager =
     { pkgs, ... }:
     let

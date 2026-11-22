@@ -69,7 +69,6 @@ in
       # so the greeter's compositor links against the exact mesa that's
       # actually being served at runtime instead of the main nixpkgs pin's
       # (mismatched) one.
-      pkgs-unstable = lib'.unstableUnfree pkgs.stdenv.hostPlatform.system;
 
       # ReGreet CSS theme, same live stylix palette used everywhere else
       # (fish's palette-cat, the Neovim dashboard gradient, etc.) so this

@@ -1,52 +1,64 @@
 { inputs, lib', ... }: {
   flake-file.inputs = {
-    # Fork, not upstream directly: carries a local packaging commit (the
-    # home-manager module for session-capture autostart) that hasn't been
-    # upstreamed. Was a local git+file:// path, which doesn't exist outside
-    # this machine and broke every CI check that touches it.
-    lian-li-linux.url = "github:heraldofsolace/lian-li-linux/449db489aea2a1673e5e0ffd458223ba9d6ef543";
+    lian-li-linux = {
+      url = "git+https://github.com/sgtaziz/lian-li-linux";
+      inputs.nixpkgs.follows = "latest";
+    };
   };
   blazar.utils._.openrgb = {
     nixos =
-      { pkgs, lib, ... }:
+      { pkgs, ... }:
       let
-        # lianli-daemon's own package wraps the *stable* pkgs.ffmpeg onto
-        # its PATH. That ffmpeg can't load hardware.graphics.package's
+        # lianli-daemon's package wraps the ffmpeg it is built with onto its
+        # PATH. The stable ffmpeg can't load hardware.graphics.package's
         # (unstable-sourced) mesa VAAPI driver - glibc/mesa ABI mismatch,
         # the same class of bug fixed for cage/wezterm-gui in hyprland.nix.
         # Without this, enabling hardware_video in ~/.config/lianli
         # silently falls back to software decode with no benefit.
         pkgs-unstable = lib'.unstableUnfree pkgs.stdenv.hostPlatform.system;
-        lianliPackage = inputs.lian-li-linux.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        lianliPackage =
+          (inputs.lian-li-linux.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+            inherit (pkgs-unstable) ffmpeg;
+          }).overrideAttrs
+            (old: {
+              # Patched in the source so the copy the binaries embed and
+              # compare against still matches the installed rules. The two
+              # hermes-kms rules call the "uaccess" builtin, which this
+              # systemd no longer registers, so udevadm verify rejects them;
+              # TAG+="uaccess" on the same lines already grants seat access.
+              postPatch = old.postPatch + ''
+                substituteInPlace packaging/udev/60-lianli.rules \
+                  --replace-fail ', RUN{builtin}+="uaccess"' ""
+              '';
+            });
       in
       {
         imports = [
           inputs.lian-li-linux.nixosModules.default
+          (
+            { lib, ... }:
+            {
+              # The upstream module sets security.polkit.enablePkexecWrapper,
+              # an option only nixos-unstable has. Stable nixpkgs always
+              # installs the setuid pkexec wrapper when polkit is enabled, so a
+              # no-op declaration is enough. Drop it, or the build fails with a
+              # duplicate declaration, once the host nixpkgs defines it.
+              options.security.polkit.enablePkexecWrapper = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Compatibility shim for the lian-li-linux module on stable nixpkgs.";
+              };
+            }
+          )
         ];
 
-        services.lianli-linux.package = lianliPackage.overrideAttrs (_old: {
-          postFixup = ''
-            for bin in lianli-daemon lianli-gui lianli-session lianli-control; do
-              wrapProgram "$out/bin/$bin" \
-                --prefix PATH : "${
-                  lib.makeBinPath [
-                    pkgs-unstable.ffmpeg
-                    pkgs.fontconfig
-                    pkgs.kmod
-                  ]
-                }" \
-                --set FONTCONFIG_FILE "${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}"
-            done
-          '';
-        });
+        services.lian-li-linux.package = lianliPackage;
 
         environment.systemPackages = with pkgs; [
           openrgb-with-all-plugins
         ];
 
         programs.coolercontrol.enable = true;
-
-        users.groups.lianli = { };
 
         # Your user.
         users.users.aniket = {
@@ -65,37 +77,10 @@
           server.port = 6742;
         };
 
-        services.lianli-linux = {
+        services.lian-li-linux = {
           enable = true;
-          daemonMode = "user";
+          userService.enable = true;
         };
       };
-
-    homeManager = { ... }: {
-      imports = [
-        inputs.lian-li-linux.homeManagerModules.default
-      ];
-      services.lianli-linux.session.enable = true;
-      # systemd.user.services.lianli-daemon = {
-      #   Unit = {
-      #     Description = "Lian Li Device Daemon";
-      #     After = [ "graphical-session.target" ];
-      #     PartOf = [ "graphical-session.target" ];
-      #   };
-
-      #   Service = {
-      #     Type = "simple";
-
-      #     ExecStart = "${self.packages.${pkgs.stdenv.hostPlatform.system}.lian-li-linux}/bin/lianli-daemon";
-
-      #     Restart = "on-failure";
-      #     RestartSec = 5;
-      #   };
-
-      #   Install = {
-      #     WantedBy = [ "default.target" ];
-      #   };
-      # };
-    };
   };
 }

@@ -132,7 +132,10 @@
       };
     };
     latest.url = "github:NixOS/nixpkgs/nixos-unstable";
-    lian-li-linux.url = "github:heraldofsolace/lian-li-linux/449db489aea2a1673e5e0ffd458223ba9d6ef543";
+    lian-li-linux = {
+      url = "git+https://github.com/sgtaziz/lian-li-linux";
+      inputs.nixpkgs.follows = "latest";
+    };
     make-shell = {
       url = "github:nicknovitski/make-shell";
       inputs.flake-compat.follows = "flake-compat";

@@ -40,6 +40,20 @@
     description = "NixOS desktop on an ASUS ROG STRIX X570-E - Ryzen 9 5950X, 62 GiB RAM, 16 GiB Navi 21 Radeon, four ZFS pools over NVMe, SATA SSD and HDD";
     # State created under 25.11; raising this turns on migrations for the whole host.
     stateVersion = "25.11";
+    # Remote builder for the other hosts (modules/aspects/builders.nix). The 5950X has 32 threads; the host key is
+    # /persist/etc/ssh/ssh_host_ed25519_key.pub.
+    builder = {
+      address = "andromeda.dorper-ghost.ts.net";
+      hostPublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID6aEN+uV1MS2DpJore5tDTebtnpauc4Qz6fUP1XM2dh";
+      maxJobs = 8;
+      speedFactor = 4;
+      supportedFeatures = [
+        "benchmark"
+        "big-parallel"
+        "kvm"
+        "nixos-test"
+      ];
+    };
     users.aniket = {
       description = "Aniket";
       userNameNick = "Aniket";

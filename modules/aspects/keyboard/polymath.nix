@@ -1,6 +1,6 @@
 { lib', ... }:
 {
-  blazar.keyboard._.polymath = {
+  blazar.keyboard.polymath = {
     nixos =
       { pkgs, ... }:
       let

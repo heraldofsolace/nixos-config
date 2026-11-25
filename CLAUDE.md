@@ -91,15 +91,17 @@ The user `aniket` (`modules/users/aniket/user.nix`) includes shared aspects for 
 
 ```nix
 ++ (lib.optional host.isWorkstation workstation)
-++ (lib.optional (host.name == "andromeda") [ ai hyprland utils._.openrgb ... ])
+++ (lib.optional (host.name == "andromeda") [ ai hyprland utils.openrgb ... ])
 ++ (lib.optional (host.name == "miranda") [
   ai
-  media._.nixflix
-  utils._.monitoring
-  utils._.backup
+  media.nixflix
+  utils.monitoring
+  utils.backup
 ])
 ++ (lib.optional (host.name == "horologium") [ plasma ])
 ```
+
+Nested aspects are plain keys: `blazar.desktop.messaging.vesktop`, referenced as `desktop.messaging.vesktop` under `with blazar;`. Do not use the legacy `._.` / `provides` spelling, `den._.<battery>` or `<den/...>` angle brackets; write `den.batteries.<name>`.
 
 Machine-level aspects in `modules/hosts/<name>/system.nix` separately compose storage, bootloader, hardware, and host-specific services.
 

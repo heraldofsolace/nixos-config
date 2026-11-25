@@ -1,7 +1,6 @@
 {
+  blazar,
   config,
-  # deadnix: skip # enable <den/brackets> syntax for demo.
-  __findFile ? __findFile,
   den,
   ...
 }:
@@ -32,36 +31,33 @@
 
   # These are functions that produce configs
   den.default.includes = [
-    # ${user}.provides.${host} and ${host}.provides.${user}
-    <den/mutual-provider>
-
     # Automatically set hostname
-    <den/hostname>
+    den.batteries.hostname
 
     # Automatically create the user on host.
-    <den/define-user>
+    den.batteries.define-user
 
     # Disable booting when running on CI on all NixOS hosts.
-    # `<blazar/ci-no-boot>`: the aspect is declared in `modules/ci-no-boot.nix` under this
-    # repo's `blazar` namespace (`modules/namespace.nix`); the template's `eg` example
+    # `blazar.ci-no-boot`: the aspect is declared in `modules/ci-no-boot.nix` under this
+    # repo's `blazar` namespace (`modules/plumbing/den/namespace.nix`); the template's `eg` example
     # namespace does not exist here, so the CI signal used to abort evaluation with
     # "Aspect not found: eg.ci-no-boot" the moment it was actually set.
-    (if config ? _module.args.CI then <blazar/ci-no-boot> else { })
+    (if config ? _module.args.CI then blazar.ci-no-boot else { })
     # Provides the `flake-parts` `self'` (the flake's `self` with system pre-selected) as a top-level module argument.
     # This allows modules to access per-system flake outputs without needing
     # `pkgs.stdenv.hostPlatform.system`.
     # ## Usage
     # **Global (Recommended):**
     # Apply to all hosts, users, and homes.
-    #     den.default.includes = [ den._.self' ];
+    #     den.default.includes = [ den.batteries.self' ];
     # **Specific:**
     # Apply only to a specific host, user, or home aspect.
-    #     den.aspects.my-laptop.includes = [ den._.self' ];
-    #     den.aspects.alice.includes = [ den._.self' ];
+    #     den.aspects.my-laptop.includes = [ den.batteries.self' ];
+    #     den.aspects.alice.includes = [ den.batteries.self' ];
     # **Note:** This aspect is contextual. When included in a `host` aspect, it
     # configures `self'` for the host's OS. When included in a `user` or `home`
     # aspect, it configures `self'` for the corresponding Home Manager configuration.
-    den._.self'
+    den.batteries.self'
 
     # Provides the `flake-parts` `inputs'` (the flake's `inputs` with system pre-selected)
     # as a top-level module argument.
@@ -70,16 +66,14 @@
     # ## Usage
     # **Global (Recommended):**
     # Apply to all hosts, users, and homes.
-    #     den.default.includes = [ den._.inputs' ];
+    #     den.default.includes = [ den.batteries.inputs' ];
     # **Specific:**
     # Apply only to a specific host, user, or home aspect.
-    #     den.aspects.my-laptop.includes = [ den._.inputs' ];
-    #     den.aspects.alice.includes = [ den._.inputs' ];
+    #     den.aspects.my-laptop.includes = [ den.batteries.inputs' ];
+    #     den.aspects.alice.includes = [ den.batteries.inputs' ];
     # **Note:** This aspect is contextual. When included in a `host` aspect, it
     # configures `inputs'` for the host's OS. When included in a `user` or `home`
     # aspect, it configures `inputs'` for the corresponding Home Manager configuration.
-    den._.inputs'
-
-    # <blazar/routes>
+    den.batteries.inputs'
   ];
 }

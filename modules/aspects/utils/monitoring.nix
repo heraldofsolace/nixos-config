@@ -1,5 +1,5 @@
 _: {
-  blazar.utils._.monitoring = {
+  blazar.utils.monitoring = {
     nixos = _: {
       services.gatus = {
         enable = true;

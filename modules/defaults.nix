@@ -369,7 +369,4 @@
     ;
   };
 
-  # mutual-provider is activated at a `{host,user}` context
-  # either per-user or for all of them.
-  den.schema.user.includes = [ den._.mutual-provider ];
 }

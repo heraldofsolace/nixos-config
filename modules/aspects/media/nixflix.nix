@@ -7,7 +7,7 @@
 
     };
   };
-  blazar.media._.nixflix = {
+  blazar.media.nixflix = {
     nixos = { config, ... }: {
       imports = [
         inputs.nixflix.nixosModules.default

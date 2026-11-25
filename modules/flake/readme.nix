@@ -95,7 +95,7 @@
 
         One config difference is gated on the same signal: packages whose builds embed deferred
         filtered source trees — store paths that `--no-build` can never realize — are swapped for
-        their nixpkgs builds (or dropped) during CI evaluation. This covers `editors._.anivim`'s
+        their nixpkgs builds (or dropped) during CI evaluation. This covers `editors.anivim`'s
         neovim Ruby provider, the hyprland flake's `hyprland` and portal packages, walker
         (`modules/aspects/desktop/hyprland.nix`), and omnix in the devshell
         (`modules/devshells/default.nix`). Real systems keep the flake builds.

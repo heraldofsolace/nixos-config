@@ -1,5 +1,5 @@
 { self, ... }: {
-  blazar.shells._.bash.homeManager =
+  blazar.shells.bash.homeManager =
     {
       lib,
       pkgs,

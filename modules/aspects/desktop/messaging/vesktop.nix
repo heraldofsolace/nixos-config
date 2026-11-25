@@ -1,5 +1,5 @@
 { lib', ... }: {
-  blazar.desktop._.messaging._.vesktop.homeManager =
+  blazar.desktop.messaging.vesktop.homeManager =
     {
       pkgs,
       lib,

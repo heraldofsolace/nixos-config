@@ -1,11 +1,11 @@
 { inputs, ... }: {
   flake-file.inputs.nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
-  blazar.editors._.vscode.nixos = {
+  blazar.editors.vscode.nixos = {
     nixpkgs.overlays = [
       inputs.nix-vscode-extensions.overlays.default
     ];
   };
-  blazar.editors._.vscode.homeManager = { pkgs, ... }: {
+  blazar.editors.vscode.homeManager = { pkgs, ... }: {
     programs.vscode = {
       enable = true;
       # TODO split extensions based on active modules

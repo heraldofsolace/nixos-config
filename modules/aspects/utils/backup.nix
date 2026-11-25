@@ -1,5 +1,5 @@
 {
-  blazar.utils._.backup = {
+  blazar.utils.backup = {
     nixos =
       { config, pkgs, ... }:
       {

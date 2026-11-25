@@ -1,5 +1,5 @@
 {
-  blazar.utils._.samba = {
+  blazar.utils.samba = {
     nixos = _: {
       services.samba-wsdd.enable = true; # make shares visible for windows 10 clients
       networking.firewall.allowedTCPPorts = [

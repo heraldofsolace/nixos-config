@@ -1,9 +1,9 @@
 { blazar, ... }: {
   blazar.shells.includes = with blazar; [
-    shells._.starship
-    shells._.bash
-    shells._.fish
-    shells._.carapace
+    shells.starship
+    shells.bash
+    shells.fish
+    shells.carapace
   ];
 
   blazar.shells.homeManager = {

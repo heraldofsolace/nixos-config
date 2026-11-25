@@ -193,10 +193,10 @@
     includes = with blazar; [
       stylix
       determinate-nix
-      media._.plex
-      # media._.jellyfin
-      database._.postgresql
-      utils._.nextcloud
+      media.plex
+      # media.jellyfin
+      database.postgresql
+      utils.nextcloud
       # plasma
     ];
   };

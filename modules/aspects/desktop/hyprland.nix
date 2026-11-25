@@ -262,7 +262,7 @@ in
 
   blazar.hyprland.includes = [
     blazar.noctalia-v5
-    blazar.desktop._.phone-deck
+    blazar.desktop.phone-deck
   ];
   blazar.hyprland.homeManager =
     {

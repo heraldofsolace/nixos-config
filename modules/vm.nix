@@ -8,7 +8,7 @@
 }:
 {
   den.aspects.andromeda.includes = [
-    (den._.tty-autologin "aniket")
+    (den.batteries.tty-autologin "aniket")
     # eg.vm._.tui
   ];
 

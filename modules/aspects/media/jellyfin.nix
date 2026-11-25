@@ -1,5 +1,5 @@
 _: {
-  blazar.media._.jellyfin = {
+  blazar.media.jellyfin = {
     nixos = { pkgs, ... }: {
       environment.systemPackages = [
         pkgs.jellyfin

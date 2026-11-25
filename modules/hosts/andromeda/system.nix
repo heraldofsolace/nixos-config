@@ -197,7 +197,7 @@
       stylix
       impermanence
       determinate-nix
-      utils._.samba
+      utils.samba
     ];
   };
 }

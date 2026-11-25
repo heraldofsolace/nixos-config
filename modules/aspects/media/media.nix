@@ -7,7 +7,7 @@
       services.orca.enable = lib.mkForce false;
     };
 
-    provides.console = {
+    console = {
       description = "Media for a console environment.";
       homeManager = { pkgs, ... }: {
         home.packages = with pkgs; [
@@ -18,7 +18,7 @@
       };
     };
 
-    provides.desktop = {
+    desktop = {
       description = "Media for a desktop environment.";
       homeManager = { pkgs, ... }: {
         home.packages = with pkgs; [
@@ -46,7 +46,7 @@
         };
       };
       includes = [
-        blazar.media._.console
+        blazar.media.console
       ];
     };
   };

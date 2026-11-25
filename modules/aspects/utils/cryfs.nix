@@ -6,7 +6,7 @@
     # follow here.
   };
 
-  blazar.utils._.cryfs.homeManager = {
+  blazar.utils.cryfs.homeManager = {
     imports = [ inputs.nixpkgs-multiverse.homeManagerModules.default ];
 
     # cryfs was removed from nixpkgs; pin the last version it ever shipped

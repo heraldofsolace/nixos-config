@@ -4,7 +4,7 @@
       url = "github:heraldofsolace/phone-deck";
     };
   };
-  blazar.desktop._.phone-deck = {
+  blazar.desktop.phone-deck = {
     nixos = { ... }: {
       imports = [
         inputs.phone-deck.nixosModules.default

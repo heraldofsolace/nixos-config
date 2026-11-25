@@ -13,7 +13,7 @@ in
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
   };
 
-  blazar.editors._.anivim.homeManager =
+  blazar.editors.anivim.homeManager =
     {
       config,
       ...

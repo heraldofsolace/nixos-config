@@ -9,7 +9,7 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  blazar.security._.sops.homeManager = { pkgs, ... }: {
+  blazar.security.sops.homeManager = { pkgs, ... }: {
     # imports = [
     #   inputs.sops-nix.homeManagerModules.sops
     # ];
@@ -32,7 +32,7 @@
     ];
   };
 
-  blazar.security._.sops.nixos = { pkgs, ... }: {
+  blazar.security.sops.nixos = { pkgs, ... }: {
     imports = [
       inputs.sops-nix.nixosModules.sops
     ];

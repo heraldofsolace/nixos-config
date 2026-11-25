@@ -1,5 +1,5 @@
 {
-  blazar.media._.music = {
+  blazar.media.music = {
     homeManager = _: {
       # programs.beets = {
       #   enable = true;

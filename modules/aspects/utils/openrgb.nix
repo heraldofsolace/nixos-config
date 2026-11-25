@@ -5,7 +5,7 @@
       inputs.nixpkgs.follows = "latest";
     };
   };
-  blazar.utils._.openrgb = {
+  blazar.utils.openrgb = {
     nixos =
       { pkgs, ... }:
       let

@@ -16,7 +16,7 @@
     # compiled with fat LTO at codegen-units=1), and will again on each bump.
   };
 
-  blazar.ai._.omp.homeManager = {
+  blazar.ai.omp.homeManager = {
     imports = [ inputs.oh-my-pi.homeManagerModules.default ];
 
     # `settings` is left unset on purpose. The upstream module copies declared

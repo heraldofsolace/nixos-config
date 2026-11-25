@@ -1,5 +1,5 @@
 _: {
-  blazar.media._.plex = {
+  blazar.media.plex = {
     nixos = _: {
       services.plex = {
         enable = true;

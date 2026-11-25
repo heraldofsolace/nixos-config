@@ -6,30 +6,30 @@
   blazar.workstation = {
     description = "Desktop session, audio, fonts, input devices and the GUI applications; workstations only.";
     includes = with blazar; [
-      workstation._.audio
-      workstation._.fonts
-      workstation._.peripherals
+      workstation.audio
+      workstation.fonts
+      workstation.peripherals
 
       desktop
-      desktop._.image
-      desktop._.messaging._.vesktop
-      desktop._.messaging._.zoom
+      desktop.image
+      desktop.messaging.vesktop
+      desktop.messaging.zoom
       firefox
       brave
       zen
       media
-      media._.music
-      media._.console
-      media._.desktop
-      editors._.anivim
-      editors._.vscode
-      editors._.jetbrains
-      utils._.obsidian
+      media.music
+      media.console
+      media.desktop
+      editors.anivim
+      editors.vscode
+      editors.jetbrains
+      utils.obsidian
       games
     ];
   };
 
-  blazar.workstation._.audio.nixos = _: {
+  blazar.workstation.audio.nixos = _: {
     # Sound with pipewire.
     services.pulseaudio.enable = false;
     security.rtkit.enable = true;
@@ -65,7 +65,7 @@
     ];
   };
 
-  blazar.workstation._.fonts.nixos =
+  blazar.workstation.fonts.nixos =
     { lib, pkgs, ... }:
     {
       fonts = {
@@ -114,7 +114,7 @@
       '';
     };
 
-  blazar.workstation._.peripherals.nixos =
+  blazar.workstation.peripherals.nixos =
     { pkgs, ... }:
     {
       programs.appimage = {

@@ -1,5 +1,5 @@
 {
-  blazar.utils._.vivoOfficeKit.homeManager =
+  blazar.utils.vivoOfficeKit.homeManager =
     { self', ... }:
     {
       home.packages = [ self'.packages.vivo-office-kit ];

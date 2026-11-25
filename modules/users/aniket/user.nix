@@ -11,22 +11,11 @@
     # for more complex or re-usable ones, define on their own modules,
     # as part of any aspect-subtree.
     includes =
-      let
-        # not required, showcasing angle-brackets syntax.
-        # deadnix: skip
-        inherit (den.lib) __findFile;
-        # customEmacs.homeManager =
-        #   { pkgs, ... }:
-        #   {
-        #     programs.emacs.enable = true;
-        #     programs.emacs.package = pkgs.emacs30-nox;
-        #   };
-      in
       with blazar;
       [
         # from the aspect tree
-        security._.sops
-        security._.onepassword
+        security.sops
+        security.onepassword
         virtualisation
         # Diagram generation (inert on the host) and the GitOps agent, which is
         # wired but not enabled - see modules/aspects/comin.nix.
@@ -34,7 +23,7 @@
         comin
         # Oh My Pi (`omp`) terminal coding agent - wanted on every host, like
         # the other CLI tooling below.
-        ai._.omp
+        ai.omp
         # cpu
         console
         atuin
@@ -42,10 +31,10 @@
         shells
         tmux
         keyboard
-        keyboard._.polymath
+        keyboard.polymath
         # nix
-        # development._.desktop
-        # development._.console
+        # development.desktop
+        # development.console
       ]
       ++ [
         # from local bindings.
@@ -53,9 +42,9 @@
         # from the `eg` namespace.
         # eg.autologin
         # den included batteries that provide common configs.
-        <den/primary-user> # The user is always admin.
+        den.batteries.primary-user # The user is always admin.
         # blazar.setUserName
-        # (<den/user-shell> "dash") # default user shell # Cannot be used for `dash`.
+        # (den.batteries.user-shell "dash") # default user shell # Cannot be used for `dash`.
       ]
       # Desktop, audio, fonts, input devices and the GUI applications: workstations only.
       ++ (lib.optional host.isWorkstation workstation)
@@ -63,16 +52,16 @@
       ++ (lib.optional (host.name == "andromeda") [
         ai
         hyprland
-        utils._.openrgb
-        utils._.cryfs
-        utils._.securityCheck
-        utils._.vivoOfficeKit
+        utils.openrgb
+        utils.cryfs
+        utils.securityCheck
+        utils.vivoOfficeKit
       ])
       ++ (lib.optional (host.name == "miranda") [
         ai
-        media._.nixflix
-        utils._.monitoring
-        utils._.backup
+        media.nixflix
+        utils.monitoring
+        utils.backup
       ])
       ++ (lib.optional (host.name == "horologium") [
         plasma

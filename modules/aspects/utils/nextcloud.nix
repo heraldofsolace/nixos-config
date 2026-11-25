@@ -1,5 +1,5 @@
 _: {
-  blazar.utils._.nextcloud = {
+  blazar.utils.nextcloud = {
     nixos =
       {
         lib,

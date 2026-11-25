@@ -1,5 +1,5 @@
 {
-  blazar.utils._.obsidian = {
+  blazar.utils.obsidian = {
     homeManager =
       {
         config,

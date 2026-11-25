@@ -1,5 +1,5 @@
 _: {
-  blazar.security._.onepassword.nixos = _: {
+  blazar.security.onepassword.nixos = _: {
     programs._1password.enable = true;
     programs._1password-gui = {
       enable = true;
@@ -25,7 +25,7 @@ _: {
     };
   };
 
-  blazar.security._.onepassword.homeManager =
+  blazar.security.onepassword.homeManager =
     {
       pkgs,
       lib,

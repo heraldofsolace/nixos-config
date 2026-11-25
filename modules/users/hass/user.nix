@@ -1,30 +1,7 @@
-{
-  blazar,
-  den,
-  ...
-}:
-{
+_: {
   den.aspects.hass = {
-    # Including other aspects.
-    # For small, private one-shot aspects, use let-bindings like here.
-    # for more complex or re-usable ones, define on their own modules,
-    # as part of any aspect-subtree.
-    includes =
-      let
-        # not required, showcasing angle-brackets syntax.
-        # deadnix: skip
-        inherit (den.lib) __findFile;
-        # customEmacs.homeManager =
-        #   { pkgs, ... }:
-        #   {
-        #     programs.emacs.enable = true;
-        #     programs.emacs.package = pkgs.emacs30-nox;
-        #   };
-      in
-      with blazar;
-      [
-        # blazar.setUserName
-      ];
+    # Aspects this user includes; none yet. Reusable ones live in their own modules under modules/aspects.
+    includes = [ ];
 
     nixos =
       {

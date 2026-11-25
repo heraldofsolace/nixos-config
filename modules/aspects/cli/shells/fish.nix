@@ -1,5 +1,5 @@
 { lib', ... }: {
-  blazar.shells._.fish.homeManager =
+  blazar.shells.fish.homeManager =
     {
       lib,
       config,

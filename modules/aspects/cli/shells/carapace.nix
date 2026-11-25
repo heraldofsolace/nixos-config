@@ -1,5 +1,5 @@
 {
-  blazar.shells._.carapace.homeManager =
+  blazar.shells.carapace.homeManager =
     { lib, pkgs, ... }:
     let
       carapaceBridges = [

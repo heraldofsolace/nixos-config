@@ -1,5 +1,5 @@
 {
-  blazar.utils._.securityCheck = {
+  blazar.utils.securityCheck = {
     nixos =
       { pkgs, ... }:
       let

@@ -1,5 +1,5 @@
 {
-  blazar.desktop._.image = {
+  blazar.desktop.image = {
     homeManager = { pkgs, ... }: {
       home.packages = with pkgs; [
         gimp

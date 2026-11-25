@@ -1,5 +1,5 @@
 _: {
-  blazar.database._.postgresql = {
+  blazar.database.postgresql = {
     nixos = { pkgs, ... }: {
       networking.firewall = {
         allowedTCPPorts = [ 5432 ];

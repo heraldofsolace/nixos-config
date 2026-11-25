@@ -1,5 +1,5 @@
 {
-  blazar.shells._.starship.homeManager = {
+  blazar.shells.starship.homeManager = {
     # Starship - A customizable prompt for any shell.
     programs.starship = {
       enable = true;

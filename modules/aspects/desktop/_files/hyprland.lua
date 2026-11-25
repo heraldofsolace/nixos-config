@@ -857,6 +857,17 @@ hl.window_rule({
     rounding = 0
 })
 
+-- Games block idle/lock (noctalia's ext-idle-notify watches honour this)
+-- while focused. "focus" rather than "fullscreen" so borderless/windowed
+-- games are covered too. Proton games report steam_app_<id>; Wine/Heroic/
+-- Lutris titles end in .exe; gamescope wraps others.
+hl.window_rule({
+    match = {
+        class = "^(steam_app_\\d+|gamescope|.+\\.exe)$"
+    },
+    idle_inhibit = "focus"
+})
+
 hl.config({
     decoration = {
         rounding = 8,

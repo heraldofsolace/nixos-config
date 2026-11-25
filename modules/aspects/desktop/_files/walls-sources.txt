@@ -23,3 +23,4 @@
 22.png <- wallhaven-w55m8x.jpg
 23.png <- wallhaven-ly2yg2.jpg
 Origin: Ryoku-dev/Ryoku-on-NixOS ryoku/assets/wallpapers; per-image licences not stated by the repo NOTICE, review before redistributing.
+The other upstream wallpapers (and the rices wallpapers) are not committed: ../_extra-walls.nix fetches them by hash from Ryoku-dev/ryoku.

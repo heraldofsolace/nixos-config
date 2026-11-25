@@ -1,0 +1,22 @@
+# Ryoku "paper and ink": warm bone type on near-black. base00..base07 are a warm
+# neutral ramp; base08..base0F are identical to ryoku.yaml (red accent, accents
+# muted to 35% saturation).
+scheme: "Ryoku Bone"
+author: "Derived from ryoku.yaml; warm neutral base00..base07 after Ryoku's paper-and-ink look"
+variant: "dark"
+base00: "#0b0a09" # ink
+base01: "#151311" # raised surface
+base02: "#232019" # selection / container
+base03: "#6f675d" # comments, outline
+base04: "#a69d90" # muted foreground
+base05: "#e4ddd0" # bone, default foreground
+base06: "#eee8db" # lighter bone
+base07: "#f7f2e8" # lightest paper
+base08: "#e0563b" # red, Ryoku active border accent
+base09: "#ba9781" # muted orange
+base0A: "#d3bfa3" # muted yellow, Ryoku launcher horizon
+base0B: "#abbaa0" # muted green
+base0C: "#9bb8b3" # muted teal
+base0D: "#c8d0e4" # muted primary blue
+base0E: "#d2c5db" # muted purple
+base0F: "#a1877d" # muted brown

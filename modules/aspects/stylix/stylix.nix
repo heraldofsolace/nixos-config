@@ -42,13 +42,13 @@
       ];
       stylix = {
         enable = true;
-        # Midnight wallpaper (hour 0) through the shared monochrome step, same as the hourly walls.
-        image =
-          (import ./_mono-wallpaper.nix { inherit lib; }).convertFile pkgs config.lib.stylix.colors
-            "wall-midnight.png"
-            ./_files/wall-midnight.png;
+        # Midnight wallpaper (hour 0), in its original colours.
+        image = ./_files/wall-midnight.png;
         polarity = "dark";
-        base16Scheme = ./_files/ryoku.yaml;
+        # Warm "paper and ink" palette on andromeda only; other hosts keep the
+        # original blue-grey Ryoku palette.
+        base16Scheme =
+          if config.networking.hostName == "andromeda" then ./_files/ryoku-bone.yaml else ./_files/ryoku.yaml;
         targets.grub.useWallpaper = true;
         fonts = {
           serif = {
@@ -84,5 +84,18 @@
           terminal = 0.8;
         };
       };
+
+      # Ryoku GRUB theme on andromeda; overrides the Stylix-generated one.
+      boot.loader.grub =
+        let
+          ryokuGrub = import ./_ryoku-grub.nix {
+            inherit pkgs;
+            title = "Andromeda";
+          };
+        in
+        lib.mkIf (config.networking.hostName == "andromeda") {
+          font = lib.mkForce (toString ryokuGrub.font);
+          theme = lib.mkForce ryokuGrub.theme;
+        };
     };
 }

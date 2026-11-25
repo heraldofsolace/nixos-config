@@ -267,9 +267,8 @@ in
       # one-minor client skew against the driver is tolerated (same
       # tolerance as the flake Hyprland itself).
       pkgs-unstable = lib'.unstableUnfree pkgs.stdenv.hostPlatform.system;
-      # Hourly wallpapers go through the shared monochrome step (16-step
-      # blue-grey ramp from base00 to base07), same helper stylix.image uses.
-      monoWallpaper = import ../stylix/_mono-wallpaper.nix { inherit lib; };
+      # Hourly wallpapers plus the fetched upstream extras, in original colours.
+      extraWalls = import ./_extra-walls.nix { inherit pkgs lib; };
       red = config.lib.stylix.colors.base08;
       mauve = config.lib.stylix.colors.base0E;
       green = config.lib.stylix.colors.base0B;
@@ -289,14 +288,123 @@ in
           value = "rgb(${config.lib.stylix.colors."base${n}"})";
         }) baseNames
       );
-      wallpapers = monoWallpaper.convertDir pkgs config.lib.stylix.colors ./_files/walls;
+      wallpapers = ./_files/walls;
       padString = n: if n < 10 then "0" + builtins.toString n else builtins.toString n;
       wallpaper-name = i: "${wallpapers}/${builtins.toString i}.png";
-      awww-args = builtins.map (i: "-i \"${wallpaper-name i};${padString i}:00\" ") (lib.range 0 23);
-      awww-command = "awww-schedule ${lib.concatStrings awww-args}";
-      awww-script = pkgs.writeShellScriptBin "awww" ''
-        ${awww-command}
+      # awww-schedule queues `at` jobs, so (re)applying or pinning has to drop the
+      # queued awww jobs first (at/atq/atrm come from the setuid wrappers on PATH,
+      # not from nixpkgs).
+      clearAwwwJobs = ''
+        for id in $(atq | cut -f1); do
+          if at -c "$id" | grep -q 'awww img'; then atrm "$id"; fi
+        done
       '';
+      scheduleFile = ''"''${XDG_CONFIG_HOME:-$HOME/.config}/wallpaper-schedule/hours.tsv"'';
+      # Looks up the wallpaper assigned to hour $1 (HH) in the schedule file,
+      # falling back to the default hourly-HH.png.
+      assignedFn = ''
+        assigned() {
+          local name=""
+          if [ -f "$schedule" ]; then
+            name=$(awk -F'\t' -v h="$1" '$1 == h { n = $2 } END { print n }' "$schedule")
+          fi
+          if [ -z "$name" ] || [ ! -e "${allWalls}/$name" ]; then name="hourly-$1.png"; fi
+          echo "$name"
+        }
+      '';
+      # Applies the hourly schedule: ~/.config/wallpaper-schedule/hours.tsv
+      # (`HH<TAB>file` lines, written by wallpaper-picker) over the default
+      # hourly-00..23 set. Runs at login and after every schedule change.
+      awww-script = pkgs.writeShellApplication {
+        name = "awww";
+        runtimeInputs = with pkgs; [
+          coreutils
+          gawk
+          gnugrep
+        ];
+        text = ''
+          schedule=${scheduleFile}
+          ${assignedFn}
+          ${clearAwwwJobs}
+          args=()
+          for h in $(seq 0 23); do
+            hh=$(printf '%02d' "$h")
+            args+=(-i "${allWalls}/$(assigned "$hh");$hh:00")
+          done
+          exec ${
+            self.packages.${pkgs.stdenv.hostPlatform.system}.awww-schedule
+          }/bin/awww-schedule "''${args[@]}"
+        '';
+      };
+      allWalls = pkgs.linkFarm "ryoku-walls" (
+        map (i: {
+          name = "hourly-${padString i}.png";
+          path = wallpaper-name i;
+        }) (lib.range 0 23)
+        ++ extraWalls
+      );
+      # Menu: set the wallpaper of each hour, pin one wallpaper, or go back to the
+      # hourly schedule. Hour assignments persist in the schedule file.
+      wallpaper-picker = pkgs.writeShellApplication {
+        name = "wallpaper-picker";
+        runtimeInputs = with pkgs; [
+          awww
+          coreutils
+          findutils
+          gawk
+          gnugrep
+        ];
+        text = ''
+          schedule=${scheduleFile}
+          ${assignedFn}
+
+          menu() { walker --dmenu --placeholder "$1" || true; }
+          walls() { find -L ${allWalls} -type f -printf '%f\n' | sort; }
+          hours() {
+            for h in $(seq 0 23); do
+              hh=$(printf '%02d' "$h")
+              echo "$hh:00  $(assigned "$hh")"
+            done
+          }
+
+          set_hours() {
+            changed=0
+            while true; do
+              hour=$(hours | menu "Hour (Esc when done)")
+              [ -n "$hour" ] || break
+              hh=''${hour%%:*}
+              pick=$(walls | menu "Wallpaper for $hh:00")
+              [ -n "$pick" ] || continue
+              mkdir -p "$(dirname "$schedule")"
+              tmp=$(mktemp)
+              if [ -f "$schedule" ]; then awk -F'\t' -v h="$hh" '$1 != h' "$schedule" > "$tmp"; fi
+              printf '%s\t%s\n' "$hh" "$pick" >> "$tmp"
+              mv "$tmp" "$schedule"
+              changed=1
+            done
+            if [ "$changed" = 1 ]; then exec ${awww-script}/bin/awww; fi
+          }
+
+          resume="Resume hourly schedule"
+          reset="Reset hourly schedule to defaults"
+          mode=$(printf '%s\n' "Set hourly wallpapers" "Pin one wallpaper now" "$resume" "$reset" | menu "Wallpaper")
+          case "$mode" in
+            "Set hourly wallpapers") set_hours ;;
+            "Pin one wallpaper now")
+              pick=$(walls | menu "Pin wallpaper")
+              [ -n "$pick" ] || exit 0
+              ${clearAwwwJobs}
+              exec awww img "${allWalls}/$pick" --transition-type center
+              ;;
+            "$resume") exec ${awww-script}/bin/awww ;;
+            "$reset")
+              rm -f "$schedule"
+              exec ${awww-script}/bin/awww
+              ;;
+            *) ;;
+          esac
+        '';
+      };
       # awww-script =
       #   let
       #     myawww = pkgs.awww.overrideAttrs (oldAttrs: {
@@ -336,6 +444,7 @@ in
           wireplumber
           awww
           awww-schedule
+          wallpaper-picker
           kdePackages.kwallet-pam
           fzf
           copyq
@@ -347,6 +456,14 @@ in
           # inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
         ];
       programs.waveterm.enable = true;
+      # Ryoku's fastfetch layout. The emblem is rendered with chafa because
+      # waveterm does not speak the kitty graphics protocol.
+      xdg.configFile."fastfetch/config.jsonc".source = pkgs.replaceVars ./_files/fastfetch.jsonc {
+        emblem = pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/ryoku-dev/ryoku/0bf11741b22f69f22ad2733025671c7d0a5e1a47/ryoku/assets/brand/fastfetch-emblem.png";
+          hash = "sha256-lDhJitpdpDib6HcRZ1zh45EyZvDE7hIgM5aHXwGhhHU=";
+        };
+      };
       home.pointerCursor = {
         gtk.enable = true;
         x11.enable = true;
@@ -497,6 +614,7 @@ in
             inherit yt keyboardAccent;
             snapshot = self.packages.${pkgs.stdenv.hostPlatform.system}.snapshot;
             awww = awww-script;
+            wallpaperPicker = wallpaper-picker;
             kwallet = pkgs.kdePackages.kwallet-pam;
           };
 

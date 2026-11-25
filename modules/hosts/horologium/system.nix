@@ -106,6 +106,7 @@
     includes = with blazar; [
       stylix
       determinate-nix
+      laptop
       # plasma
     ];
   };

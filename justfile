@@ -18,14 +18,37 @@ alias c := flake::check
 
 mod host
 
+system := arch() + "-" + os()
+
+# Evaluation checks that need no build: this host evaluates to its own system derivation (failed assertions, an
+# unfree package that is not allowed and module errors all surface here) and every file under secrets/ is sops
+# ciphertext. `switch` and `boot` run it first, so a broken tree stops before anything is built or activated.
+alias pf := preflight
+preflight HOST=host:
+  nix build --no-link --accept-flake-config .#checks.{{system}}.{{HOST}}-evaluates .#checks.{{system}}.secrets-still-encrypted
+
 alias s := switch
 [default]
-switch:
+switch: preflight
   nh os switch "." -- --impure
 
+# Like `switch`, but stops after nh has printed the closure diff (what is added, removed and upgraded) and asks.
+alias rv := review
+review: preflight
+  nh os switch --ask "." -- --impure
+
 alias b := boot
-boot:
+boot: preflight
   nh os boot "." -- --impure
+
+# Build every package this flake exports for this system and push the results to Cachix. CI does the same on push;
+# this is for pushing from here without waiting. Needs `cachix authtoken` (or CACHIX_AUTH_TOKEN).
+cache-push CACHE="heraldofsolace":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  nix eval --json ".#packages.{{system}}" --apply builtins.attrNames | jq -r '.[]' \
+    | while read -r package; do nix build --no-link --print-out-paths ".#packages.{{system}}.$package"; done \
+    | cachix push {{CACHE}}
 
 alias bd := build
 build:

@@ -48,19 +48,26 @@ GitHub Actions runs that same recipe on pushes and pull requests. After a succes
 ```
 modules/
   aspects/        # Feature bundles (Dendritic aspects)
+    workstation.nix  # Desktop, audio, fonts, input devices and GUI apps; workstations only
   devshells/      # Default and LaTeX development shells, including pinned iii binaries
   flake/          # flake-parts config (flake inputs, formatter, templates, etc.)
   hosts/          # Per-host configuration
     andromeda/    # ASUS ROG STRIX X570-E desktop (Ryzen 9 5950X, ZFS + impermanence)
     miranda/      # ASUS ROG STRIX B550-A server (ext4; media, Nextcloud, Ollama)
     horologium/   # Lenovo ThinkPad T14 Gen 4 work laptop (LUKS, fingerprint reader)
+  plumbing/       # Repository machinery, not features
+    den/          # den setup: default.nix, namespace.nix, host-schema.nix, state-version.nix
+      classes/    # Custom den classes (files, aliases)
+      quirks/     # Cross-aspect data collection points (nixpkgsOverlays)
+    files/        # Generated-files machinery (`files.file."<path>"`)
+    inputs.nix    # Base flake inputs
   users/
     aniket/       # Primary user config (per-host aspects, SOPS keys, SSH keys)
     hass/         # Home Assistant service user
     nginx/        # nginx service user
     nextcloud/    # Nextcloud service user
-  defaults.nix    # Global NixOS/homeManager defaults applied to all hosts
-  namespace.nix   # Declares the `blazar` namespace
+  defaults.nix    # NixOS/homeManager defaults for every host, a headless server included
+  tests.nix       # One `<host>-evaluates` check per host, plus `secrets-still-encrypted`
 packages/         # Custom packages (auto-exported via pkgs-by-name-for-flake-parts)
 templates/        # Typst and Rails flake templates
 secrets/          # SOPS-encrypted keys, user passwords, and nixflix credentials
@@ -69,26 +76,29 @@ ci/               # CI-only runtime module injected by `just ci`
 
 ### Dendritic / den concepts
 
-- **Namespace**: `blazar` (declared in `modules/namespace.nix`). All aspects live under `blazar.<name>`.
+- **Namespace**: `blazar` (declared in `modules/plumbing/den/namespace.nix`). All aspects live under `blazar.<name>`.
 - **Aspects** (`modules/aspects/`): self-contained feature modules. Defined with `blazar.<name>.nixos`, `blazar.<name>.homeManager`, etc. Reference other aspects in `includes = with blazar; [...]`.
-- **Hosts** (`den.hosts.x86_64-linux.<hostname>`): defined in `modules/hosts/<name>/system.nix`. Declare which users they have and which aspects are active.
+- **Hosts** (`den.hosts.x86_64-linux.<hostname>`): defined in `modules/hosts/<name>/system.nix`. Declare which users they have and which aspects are active. Each host and each of its users pins `stateVersion` (`modules/plumbing/den/state-version.nix`); a host that is not an interactive machine sets `isWorkstation = false` (`modules/plumbing/den/host-schema.nix`).
 - **Users** (`den.aspects.<username>`): defined in `modules/users/<name>/user.nix`. The `includes` list in the user aspect drives which feature aspects apply.
-- **Defaults** (`den.default.*`): settings in `modules/defaults.nix` and `modules/aspects/defaults.nix` propagate to all hosts/users.
-- **`den.schema`**: controls aspect routing, e.g. which classes get pulled into flake-parts outputs.
+- **Defaults** (`den.default.*`): settings in `modules/defaults.nix` and `modules/aspects/defaults.nix` propagate to all hosts/users. Keep them to what a bare headless server also wants; anything a server would not use belongs in an aspect (`blazar.workstation` and its `audio`, `fonts`, `peripherals` sub-aspects).
+- **`den.schema`**: controls aspect routing, e.g. which classes get pulled into flake-parts outputs, and adds options to every host/user (`isWorkstation`, `stateVersion`).
+- **Classes** (`modules/plumbing/den/classes/`): `files` (generated files) and `aliases` (an aspect's `aliases` key lands in `home.shellAliases`, e.g. `blazar.vcs.aliases.g = "git";`).
+- **Quirks** (`modules/plumbing/den/quirks/`): named data any aspect can contribute and a consumer collects. `nixpkgsOverlays`: an aspect sets `blazar.<aspect>.nixpkgsOverlays = _: [ (final: prev: { ... }) ];` (a function returning the list, so den does not apply the overlays itself) and `modules/defaults.nix` flattens them into `nixpkgs.overlays`. Data emitted by an aspect a user includes reaches the host through the `pipe.expose` policy in the quirk file.
 
 ### How features are composed
 
-The user `aniket` (`modules/users/aniket/user.nix`) includes shared aspects for SOPS, 1Password, OMP, CLI tooling, keyboards, and virtualization, then adds host-specific aspects conditionally:
+The user `aniket` (`modules/users/aniket/user.nix`) includes shared aspects for SOPS, 1Password, OMP, CLI tooling, keyboards, and virtualization, then `blazar.workstation` when `host.isWorkstation`, and finally a few aspects that belong to one machine:
 
 ```nix
-++ (lib.optional (host.name == "andromeda") [ ai hyprland desktop games ])
+++ (lib.optional host.isWorkstation workstation)
+++ (lib.optional (host.name == "andromeda") [ ai hyprland utils._.openrgb ... ])
 ++ (lib.optional (host.name == "miranda") [
   ai
   media._.nixflix
   utils._.monitoring
   utils._.backup
 ])
-++ (lib.optional (host.name == "horologium") [ plasma desktop games ])
+++ (lib.optional (host.name == "horologium") [ plasma ])
 ```
 
 Machine-level aspects in `modules/hosts/<name>/system.nix` separately compose storage, bootloader, hardware, and host-specific services.
@@ -117,7 +127,7 @@ Secrets are managed with `sops-nix`. Encrypted files are `secrets/user-passwords
 
 ### Overlays
 
-`modules/defaults.nix` defines a `latestPackages` overlay that imports `inputs.latest` as `pkgs.latest` and pulls selected packages (including `_1password-gui`, `tailscale`, `jetbrains`, `kstars`, `obs-studio`, and `seerr`) into the stable nixpkgs set. NUR and Hyprland-contrib overlays are also applied.
+`modules/defaults.nix` defines a `latestPackages` overlay that imports `inputs.latest` as `pkgs.latest` and pulls selected packages (including `_1password-gui`, `tailscale`, `jetbrains`, `kstars`, `obs-studio`, and `seerr`) into the stable nixpkgs set. NUR and Hyprland-contrib overlays are also applied. Other overlays come from aspects through the `nixpkgsOverlays` quirk: `awww` with AVIF support from `blazar.hyprland`, and grub2 with ZFS support from the andromeda host aspect.
 
 ## iii agent stack
 

@@ -328,6 +328,25 @@
         sansSerif = [ "DejaVu Sans" ];
       };
 
+      # Bengali: FreeSans/Unifont are the only bn-covering fonts by default and shape
+      # conjuncts (juktakkhor) badly. Prefer Noto's Bengali fonts for bn text.
+      fonts.fontconfig.localConf = ''
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+        <fontconfig>
+          <match target="pattern">
+            <test name="lang" compare="contains"><string>bn</string></test>
+            <test name="family"><string>serif</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Noto Serif Bengali</string></edit>
+          </match>
+          <match target="pattern">
+            <test name="lang" compare="contains"><string>bn</string></test>
+            <test name="family"><string>sans-serif</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Noto Sans Bengali</string></edit>
+          </match>
+        </fontconfig>
+      '';
+
       programs.fuse = {
         userAllowOther = true;
       };
@@ -498,6 +517,7 @@
         packages =
           with pkgs;
           [
+            noto-fonts
             nerd-fonts.ubuntu-mono
             source-code-pro
             nerd-fonts.fira-code

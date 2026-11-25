@@ -534,6 +534,55 @@ in
         icon = "edit-undo"
         actions = { "wallpaper_use" = "${pickerExe} reset" }
       '';
+      # KDE Connect from the keyboard (the daemon runs as a user service, see services.kdeconnect below). Acts on
+      # every reachable phone or tablet: the paired laptops are devices too and must not be rung.
+      phone = pkgs.writeShellApplication {
+        name = "phone";
+        runtimeInputs = with pkgs; [
+          coreutils
+          kdePackages.kdeconnect-kde
+          libnotify
+          systemd
+        ];
+        text = ''
+          prop() { busctl --user get-property org.kde.kdeconnect "/modules/kdeconnect/devices/$1" org.kde.kdeconnect.device "$2" | cut -d'"' -f2; }
+
+          phones() {
+            local id
+            for id in $(kdeconnect-cli --list-available --id-only); do
+              case "$(prop "$id" type)" in smartphone | tablet) echo "$id" ;; esac
+            done
+          }
+
+          # Runs `kdeconnect-cli --device ID <args>` on every phone and reports it, or says that none is reachable.
+          each() {
+            local summary=$1 id found=0
+            shift
+            for id in $(phones); do
+              kdeconnect-cli --device "$id" "$@" >/dev/null
+              notify-send --app-name "KDE Connect" "$summary" "$(prop "$id" name)"
+              found=1
+            done
+            if [ "$found" = 0 ]; then
+              notify-send --app-name "KDE Connect" --urgency low "No phone reachable" "Is it on the same network or tailnet?"
+              exit 1
+            fi
+          }
+
+          case "''${1:-}" in
+            clipboard) each "Clipboard sent" --send-clipboard ;;
+            ring) each "Ringing" --ring ;;
+            ping) each "Pinged" --ping ;;
+            list)
+              for id in $(phones); do echo "$id $(prop "$id" name)"; done
+              ;;
+            *)
+              echo "usage: phone [clipboard|ring|ping|list]" >&2
+              exit 1
+              ;;
+          esac
+        '';
+      };
       # awww-script =
       #   let
       #     myawww = pkgs.awww.overrideAttrs (oldAttrs: {
@@ -574,6 +623,7 @@ in
           awww
           awww-schedule
           wallpaper-picker
+          phone
           kdePackages.kwallet-pam
           fzf
           copyq
@@ -767,6 +817,7 @@ in
             snapshot = self.packages.${pkgs.stdenv.hostPlatform.system}.snapshot;
             awww = awww-script;
             wallpaperPicker = wallpaper-picker;
+            inherit phone;
             kwallet = pkgs.kdePackages.kwallet-pam;
           };
 

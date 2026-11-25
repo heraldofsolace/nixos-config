@@ -16,8 +16,11 @@ A personal NixOS configuration for three machines, built with the [Dendritic pat
 
 | Command | Alias | What it does |
 |---------|-------|-------------|
-| `just switch` | `just s` | Rebuild and switch (current host) |
-| `just boot` | `just b` | Rebuild and set boot entry |
+| `just switch` | `just s` | Preflight, then rebuild and switch (current host); nh prints the closure diff first |
+| `just boot` | `just b` | Preflight, then rebuild and set boot entry |
+| `just preflight [HOST]` | `just pf` | No-build evaluation checks: the host evaluates to its own system derivation and `secrets/` is all sops ciphertext |
+| `just review` | `just rv` | Preflight, then `nh os switch --ask`: show the closure diff and ask before activating |
+| `just cache-push [CACHE]` | — | Build every exported package and push it to Cachix (CI does this on push too) |
 | `just build` | `just bd` | Build without activating |
 | `just test` | `just t` | Test configuration |
 | `just fmt` | `just f` | Format all files (`nix fmt`) |
@@ -31,7 +34,7 @@ A personal NixOS configuration for three machines, built with the [Dendritic pat
 | `just system-update` | `just su` | generate + update + switch |
 | `just generations` | `just ge` | Show NixOS generations |
 
-For remote/specific hosts: `just host::switch HOST`, `just host::boot HOST`, `just host::build HOST`.
+For remote/specific hosts: `just host::switch HOST`, `just host::boot HOST`, `just host::build HOST`; switch and boot evaluate that host's check first.
 
 Enter the default dev shell with `nix develop`. Alongside nixd, nixfmt, statix, deadnix, jujutsu, nh, just, treefmt, and deploy-rs, it provides nixos-anywhere, omnix, nix-du, nurl, cachix, and the pinned iii binaries. A separate LaTeX shell is available with `nix develop .#latex`.
 
@@ -118,6 +121,14 @@ Andromeda and Miranda import disko configurations from their `_disko.nix` files.
 ### Remote access
 
 Miranda is a tagged Tailscale host, so its name does not resolve for SSH — `ssh miranda` fails. Reach it over the LAN with `ssh aniket@192.168.0.4` or `ssh aniket@miranda.lan.internal`. Key auth only (`PasswordAuthentication = false`). The `miranda.dorper-ghost.ts.net` name in `modules/hosts/miranda/system.nix` exists for Tailscale TLS certificate renewal, not for SSH.
+
+### Remote builds
+
+andromeda is the pool's remote builder (`builder = { ... }` in its den registry entry; `modules/aspects/builders.nix`). Every other host sets `nix.distributedBuilds` and offloads to it, falling back to a local build when it is off. Tailscale SSH owns port 22 on the tailnet and does identity-based auth, so builds use a second sshd port (2222), open only on `tailscale0` and restricted to the `nix-ssh` account (`nix.sshServe`, trusted). One shared key pair: the public half is in `builders.nix`, the private half is the sops secret `nix-builder-key` in `secrets/keys.yaml`, installed only on offloading hosts. Clients pin andromeda's host key through the `nix-builder-andromeda` ssh alias. After the first switch on andromeda, `sudo systemctl restart sshd.socket` opens the new port (socket activation does not rebind on switch).
+
+### Laptop and phone
+
+`blazar.laptop` (horologium) sets a battery charge limit (75-80 %) at boot and after resume; `battery-charge full` charges to 100 % until the next boot, `battery-charge limit` goes back, `battery-charge status` shows it. `phone clipboard|ring|ping|list` (andromeda, bound to `Super+Alt+P` / `Super+Alt+R`) drive KDE Connect on every reachable phone or tablet.
 
 ### Secrets
 

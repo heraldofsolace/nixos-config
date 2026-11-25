@@ -126,7 +126,10 @@
           '';
           # No-op if nginx isn't up yet (first boot); on later timer-driven
           # renewals this picks up the fresh cert without dropping conns.
-          ExecStartPost = "${pkgs.systemd}/bin/systemctl try-reload-or-restart nginx.service";
+          # `--no-block`: nginx is ordered After= this unit, so its reload job waits for this unit's start to
+          # finish; waiting for that job here as well deadlocks (this unit sat "activating (start-post)" for 8 hours
+          # and made every later `switch-to-configuration` fail with "Could not acquire lock").
+          ExecStartPost = "${pkgs.systemd}/bin/systemctl --no-block try-reload-or-restart nginx.service";
         };
       };
 

@@ -6,10 +6,13 @@
 {
   den.hosts.x86_64-linux.horologium = _: {
     description = "NixOS workstation for Work notebook Lenovo ThinkPad T14 Gen 4 Ryzen";
+    # State created under 25.11; raising this turns on migrations for the whole host.
+    stateVersion = "25.11";
     users.aniket = {
       description = "Aniket";
       userNameNick = "Aniket";
       userNameReal = "Aniket Bhattacharyea";
+      stateVersion = "25.11";
       classes = [
         "homeManager"
       ];
@@ -98,7 +101,6 @@
           libfprint = self.packages.${pkgs.stdenv.hostPlatform.system}.libfprint-goodixtls-55x4;
         };
       # If simply enabling fprintd is not enough, try enabling fprintd.tod...
-      system.stateVersion = "25.11";
     };
 
     includes = with blazar; [

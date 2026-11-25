@@ -46,10 +46,15 @@
     # :11434 behind open-webui on :8000, all alongside tailscaled and
     # ivpn-service.
     description = "NixOS server in a desktop tower - ASUS ROG STRIX B550-A GAMING - Ryzen 7 5800X, 31 GiB RAM, 8 GiB Navi 23 Radeon, a 953G XPG NVMe root on ext4 plus a 1.8T Seagate HDD, fronting the fleet's media, Nextcloud and Ollama stacks through nginx";
+    # A server: no desktop, audio, fonts, input devices or GUI applications (see blazar.workstation).
+    isWorkstation = false;
+    # State created under 25.11; raising this turns on migrations for the whole host.
+    stateVersion = "25.11";
     users.aniket = {
       description = "Aniket";
       userNameNick = "Aniket";
       userNameReal = "Aniket Bhattacharyea";
+      stateVersion = "25.11";
       classes = [
         "homeManager"
       ];
@@ -59,18 +64,21 @@
       description = "Home Assistant";
       userNameNick = "hass";
       userNameReal = "Home Assistant";
+      stateVersion = "25.11";
     };
 
     users.nextcloud = {
       description = "Nextcloud";
       userNameNick = "nextcloud";
       userNameReal = "Nextcloud";
+      stateVersion = "25.11";
     };
 
     users.nginx = {
       description = "Nginx";
       userNameNick = "nginx";
       userNameReal = "Nginx";
+      stateVersion = "25.11";
     };
 
     # users.root = {

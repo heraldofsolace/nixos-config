@@ -18,18 +18,16 @@
     home-manager.enable = true;
   };
 
+  # `system.stateVersion` / `home.stateVersion` are per-entity schema options (see
+  # modules/plumbing/den/state-version.nix), pinned in each host's and user's registry entry.
   den.default = {
     nixos = {
-      # darwin.system.stateVersion = 6;
-      system.stateVersion = "25.11";
-
       home-manager = {
         backupFileExtension = "backup";
         useGlobalPkgs = true;
         useUserPackages = true;
       };
     };
-    homeManager.home.stateVersion = "25.11";
   };
 
   # These are functions that produce configs

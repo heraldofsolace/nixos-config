@@ -38,10 +38,13 @@
     # `/boot/grub` exists and there is no systemd-boot loader directory,
     # so GRUB is the boot loader.
     description = "NixOS desktop on an ASUS ROG STRIX X570-E - Ryzen 9 5950X, 62 GiB RAM, 16 GiB Navi 21 Radeon, four ZFS pools over NVMe, SATA SSD and HDD";
+    # State created under 25.11; raising this turns on migrations for the whole host.
+    stateVersion = "25.11";
     users.aniket = {
       description = "Aniket";
       userNameNick = "Aniket";
       userNameReal = "Aniket Bhattacharyea";
+      stateVersion = "25.11";
       classes = [
         "homeManager"
       ];
@@ -50,6 +53,7 @@
       description = "Home Assistant";
       userNameNick = "hass";
       userNameReal = "Home Assistant";
+      stateVersion = "25.11";
     };
 
     # users.root = {

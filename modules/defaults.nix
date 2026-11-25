@@ -12,6 +12,8 @@
     # den.policies.packages-to-flake
   ];
 
+  # `den.default` is for what every host wants, a headless server included. Audio, fonts, input devices, printing,
+  # bluetooth and the desktop live in `blazar.workstation` (modules/aspects/workstation.nix).
   den.default.nixos =
     {
       pkgs,
@@ -39,11 +41,6 @@
 
       hardware.enableAllFirmware = true;
       hardware.enableRedistributableFirmware = true;
-
-      programs.appimage = {
-        enable = true;
-        binfmt = true;
-      };
 
       # FIXME: Would be nice to have, but fails too often.
       systemd.enableStrictShellChecks = false;
@@ -282,8 +279,6 @@
           direnv.period = "14d";
         };
       };
-      hardware.uinput.enable = true;
-
       hardware.graphics.enable = true;
 
       # This setups a SSH server. Very important if you're setting up a headless system.
@@ -323,30 +318,6 @@
         font = "Lat2-Terminus16";
       };
 
-      fonts.fontconfig.defaultFonts = {
-        monospace = [ "FiraCode Nerd Font Mono" ];
-        sansSerif = [ "DejaVu Sans" ];
-      };
-
-      # Bengali: FreeSans/Unifont are the only bn-covering fonts by default and shape
-      # conjuncts (juktakkhor) badly. Prefer Noto's Bengali fonts for bn text.
-      fonts.fontconfig.localConf = ''
-        <?xml version="1.0"?>
-        <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-        <fontconfig>
-          <match target="pattern">
-            <test name="lang" compare="contains"><string>bn</string></test>
-            <test name="family"><string>serif</string></test>
-            <edit name="family" mode="prepend" binding="strong"><string>Noto Serif Bengali</string></edit>
-          </match>
-          <match target="pattern">
-            <test name="lang" compare="contains"><string>bn</string></test>
-            <test name="family"><string>sans-serif</string></test>
-            <edit name="family" mode="prepend" binding="strong"><string>Noto Sans Bengali</string></edit>
-          </match>
-        </fontconfig>
-      '';
-
       programs.fuse = {
         userAllowOther = true;
       };
@@ -364,83 +335,7 @@
         LC_TELEPHONE = "en_IN.UTF-8";
         LC_TIME = "en_IN.UTF-8";
       };
-      i18n.inputMethod = {
-        type = "fcitx5";
-        enable = true;
-        fcitx5.addons = with pkgs; [
-          fcitx5-mozc
-          fcitx5-gtk
-          # fcitx5-openbangla-keyboard
-        ];
-      };
-      environment.sessionVariables = {
-        XMODIFIERS = "@im=fcitx";
-        QT_IM_MODULE = "fcitx";
-        GTK_IM_MODULE = "fcitx";
-      };
-
-      # Enable CUPS to print documents.
-      services.printing.enable = true;
-      services.printing.drivers = [ pkgs.hplip ];
-
-      # Enable sound with pipewire.
-      services.pulseaudio.enable = false;
-      security.rtkit.enable = true;
-      services.pipewire = {
-        enable = true;
-        alsa.enable = true;
-        alsa.support32Bit = true;
-        pulse.enable = true;
-        # If you want to use JACK applications, uncomment this
-        jack.enable = true;
-
-        # use the example session manager (no others are packaged yet so this is enabled by default,
-        # no need to redefine it in your config for now)
-        #media-session.enable = true;
-      };
-
       services.earlyoom.enable = true;
-
-      users.groups.realtime = { };
-      users.groups.uinput = { };
-      security.pam.loginLimits = [
-        {
-          domain = "@realtime";
-          type = "-";
-          item = "memlock";
-          value = "unlimited";
-        }
-        {
-          domain = "@realtime";
-          type = "-";
-          item = "rtprio";
-          value = "95";
-        }
-        {
-          domain = "@realtime";
-          type = "-";
-          item = "nice";
-          value = "-11";
-        }
-      ];
-
-      hardware.sane.enable = true;
-      hardware.sane.extraBackends = [
-        pkgs.hplipWithPlugin
-        pkgs.sane-airscan
-      ];
-
-      hardware.bluetooth = {
-        enable = true;
-        #   hsphfpd.enable = true;
-        #   settings = {
-        #     General = {
-        #       enable = "Soure,Sink,Media,Socket";
-        #     };
-        #   };
-      };
-      hardware.opentabletdriver.enable = true;
-      hardware.opentabletdriver.daemon.enable = true;
 
       programs.nix-ld.enable = true;
       programs.nix-ld.libraries = with pkgs; [
@@ -510,27 +405,6 @@
       services.fstrim = {
         enable = true;
         #interval = "weekly"; # The default.
-      };
-
-      fonts = {
-        enableDefaultPackages = true;
-        packages =
-          with pkgs;
-          [
-            noto-fonts
-            nerd-fonts.ubuntu-mono
-            source-code-pro
-            nerd-fonts.fira-code
-            dejavu_fonts
-            powerline-fonts
-            font-awesome
-            nerd-fonts.jetbrains-mono
-            nerd-fonts.liberation # no mono version of this?
-            nerd-fonts.droid-sans-mono
-            nerd-fonts.symbols-only
-            nerd-fonts.fantasque-sans-mono
-          ]
-          ++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
       };
 
       services.fwupd = {

@@ -8,8 +8,8 @@
       ...
     }:
     let
-      # miranda doesn't pair with a phone or need LAN service discovery.
-      isMiranda = host.name == "miranda";
+      # A server doesn't pair with a phone or need LAN service discovery.
+      isServer = !host.isWorkstation;
     in
     {
       networking = {
@@ -27,7 +27,7 @@
             5555
             22
           ]
-          ++ lib.optional (!isMiranda) 5353;
+          ++ lib.optional (!isServer) 5353;
           allowedUDPPorts = [ 9 ];
           #allowedUDPPortRanges = [
           # { from = 4000; to = 4007; }
@@ -38,9 +38,9 @@
           # 1714-1764 TCP+UDP itself when enabled below.
         };
       };
-      programs.kdeconnect.enable = !isMiranda;
+      programs.kdeconnect.enable = !isServer;
 
-      services.avahi = lib.mkIf (!isMiranda) {
+      services.avahi = lib.mkIf (!isServer) {
         enable = true;
         nssmdns4 = true;
         openFirewall = true;

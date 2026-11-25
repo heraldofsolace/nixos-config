@@ -57,35 +57,16 @@
         # blazar.setUserName
         # (<den/user-shell> "dash") # default user shell # Cannot be used for `dash`.
       ]
+      # Desktop, audio, fonts, input devices and the GUI applications: workstations only.
+      ++ (lib.optional host.isWorkstation workstation)
+      # What is left is specific to one machine.
       ++ (lib.optional (host.name == "andromeda") [
         ai
         hyprland
-        desktop
-        desktop._.image
-        desktop._.messaging._.vesktop
-        desktop._.messaging._.zoom
-        firefox
-        brave
-        zen
-        # ai
-        media
-        media._.music
-        media._.console
-        media._.desktop
-        # documentation
-        # waydroid
-        # xremap
-        editors._.anivim
-        editors._.vscode
-        editors._.jetbrains
-
-        utils._.obsidian
         utils._.openrgb
         utils._.cryfs
         utils._.securityCheck
         utils._.vivoOfficeKit
-
-        games
       ])
       ++ (lib.optional (host.name == "miranda") [
         ai
@@ -95,28 +76,6 @@
       ])
       ++ (lib.optional (host.name == "horologium") [
         plasma
-        desktop
-        desktop._.image
-        desktop._.messaging._.vesktop
-        desktop._.messaging._.zoom
-        firefox
-        brave
-        zen
-        # ai
-        media
-        media._.music
-        media._.console
-        media._.desktop
-        # documentation
-        # waydroid
-        # xremap
-        editors._.anivim
-        editors._.vscode
-        editors._.jetbrains
-
-        utils._.obsidian
-
-        games
       ]);
 
     nixos =

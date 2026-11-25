@@ -11,6 +11,13 @@
         # Get editor completions based on the config schema
         "$schema" = "https://starship.rs/config-schema.json";
         format = "$all$character";
+        # Names resolve through the Stylix palette: red is the base08 accent,
+        # yellow the warm sand base0A.
+        character = {
+          success_symbol = "[❯](bold red)";
+          error_symbol = "[❯](bold yellow)";
+        };
+        directory.style = "bold yellow";
         # [](#9A348E)\
         # $os\
         # $username\

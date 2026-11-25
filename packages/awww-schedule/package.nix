@@ -1,8 +1,25 @@
-{ writeShellApplication, awww, ... }:
+{
+  writeShellApplication,
+  awww,
+  coreutils,
+  ...
+}:
 writeShellApplication {
   name = "awww-schedule";
-  runtimeInputs = [ awww ];
+  runtimeInputs = [
+    awww
+    coreutils
+  ];
   text = ''
+    # `current` points at the wallpaper on screen, for the lock screen. The
+    # queued `at` jobs update it too. Keep in sync with hyprland.nix.
+    current="''${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper/current"
+    mkdir -p "$(dirname "$current")"
+    set_wall() {
+      awww img "$1" --transition-type center
+      ln -sfn "$1" "$current"
+    }
+
     while getopts "i:" opt; do
       case $opt in
         i)
@@ -23,7 +40,7 @@ writeShellApplication {
       this=$(echo "''${sorted[val]}" | cut -d';' -f2)
       img=$(echo "''${sorted[val]}" | cut -d';' -f1)
 
-      echo "awww img $img --transition-type center" | at "$this"
+      echo "awww img $img --transition-type center && ln -sfn $img $current" | at "$this"
     done
 
     for val in "''${!sorted[@]}"; do
@@ -39,7 +56,7 @@ writeShellApplication {
       then
         echo "''${sorted[val]} will be used"
         found=1
-        awww img "$img" --transition-type center
+        set_wall "$img"
         break
       fi
     done
@@ -52,12 +69,12 @@ writeShellApplication {
         echo "Before the first"
         img=$(echo "''${sorted[0]}" | cut -d';' -f1)
         echo "Setting $img"
-        awww img "$img" --transition-type center
+        set_wall "$img"
       else
         echo "After the last"
         img=$(echo "''${sorted[-1]}" | cut -d';' -f1)
         echo "Setting $img"
-        awww img "$img" --transition-type center
+        set_wall "$img"
       fi
     fi
   '';

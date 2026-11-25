@@ -82,6 +82,9 @@ in
       # .widget-clock rule is kept for older/newer builds while
       # `frame.background label` is what actually colours it.
       greeterColors = config.lib.stylix.colors.withHashtag;
+      accentCursor = self.packages.${pkgs.stdenv.hostPlatform.system}.bibata-accent-cursors.override {
+        accent = config.lib.stylix.colors.base08;
+      };
       greeterCss = ''
         window, .background {
           background-color: ${greeterColors.base00};
@@ -198,12 +201,13 @@ in
         # Scoped to regreet on purpose: stylix.cursor is deliberately left
         # unset, so this does not leak into other hosts or home-manager.
         # mkForce because Stylix's regreet target also defines cursorTheme
-        # (Adwaita, since no stylix.cursor is set); the greeter needs Bibata.
+        # (Adwaita, since no stylix.cursor is set); the greeter needs the accent
+        # Bibata, the same one home.pointerCursor uses.
         # No size option exists on programs.regreet.cursorTheme, so the name is
         # the whole knob; settings.GTK.cursor_theme_name follows from it.
         cursorTheme = {
-          name = "Bibata-Modern-Ice";
-          package = pkgs.bibata-cursors;
+          name = "Bibata-Modern-Accent";
+          package = accentCursor;
         };
         # Our rules are the only text here: mkForce drops Stylix's regreet
         # target definition of this same option, which is a *path* to its
@@ -276,7 +280,9 @@ in
       # purple/magenta slot, base0E); base0C (cyan) is the closest distinct,
       # cool-toned color left, was previously a duplicate of `red`.
       lavender = config.lib.stylix.colors.base0C;
-      blue = config.lib.stylix.colors.base0D;
+      # Warm sand, base0A: the group border/groupbar accent. base0D (blue) is
+      # left to the terminal's ANSI blue.
+      sand = config.lib.stylix.colors.base0A;
       baseNames = builtins.genList (i: lib.toUpper (lib.fixedWidthNumber 2 (lib.toHexString i))) 16;
       # Full base16 passthrough (rgb(...), no leading #) so hyprland.lua can
       # reach any palette slot by name (e.g. nix.vars.base00 for background,
@@ -300,6 +306,10 @@ in
         done
       '';
       scheduleFile = ''"''${XDG_CONFIG_HOME:-$HOME/.config}/wallpaper-schedule/hours.tsv"'';
+      # `current` is a symlink to the wallpaper on screen; awww-schedule and the
+      # picker keep it up to date and the Noctalia lock screen reads it.
+      # Keep in sync with packages/awww-schedule.
+      currentWallpaper = ''"''${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper/current"'';
       # Looks up the wallpaper assigned to hour $1 (HH) in the schedule file,
       # falling back to the default hourly-HH.png.
       assignedFn = ''
@@ -394,6 +404,8 @@ in
               pick=$(walls | menu "Pin wallpaper")
               [ -n "$pick" ] || exit 0
               ${clearAwwwJobs}
+              mkdir -p "$(dirname ${currentWallpaper})"
+              ln -sfn "${allWalls}/$pick" ${currentWallpaper}
               exec awww img "${allWalls}/$pick" --transition-type center
               ;;
             "$resume") exec ${awww-script}/bin/awww ;;
@@ -467,12 +479,15 @@ in
       home.pointerCursor = {
         gtk.enable = true;
         x11.enable = true;
-        # Ryoku default-rice cursor. Bibata ships X cursors only (no
+        # Bibata Modern recoloured to the red accent (base08); see
+        # packages/bibata-accent-cursors. Bibata ships X cursors only (no
         # hyprcursor theme), so hyprcursor stays off and Hyprland falls back
         # to XCURSOR_THEME/XCURSOR_SIZE, which pointerCursor exports.
-        package = pkgs.bibata-cursors;
+        package = self.packages.${pkgs.stdenv.hostPlatform.system}.bibata-accent-cursors.override {
+          accent = config.lib.stylix.colors.base08;
+        };
         hyprcursor.enable = false;
-        name = "Bibata-Modern-Ice";
+        name = "Bibata-Modern-Accent";
         size = 24;
       };
 
@@ -629,7 +644,7 @@ in
             mauve = "rgb(${mauve})";
             green = "rgb(${green})";
             lavender = "rgb(${lavender})";
-            blue = "rgb(${blue})";
+            sand = "rgb(${sand})";
           }
           // stylixVars;
 

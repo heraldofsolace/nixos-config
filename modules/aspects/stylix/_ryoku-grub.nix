@@ -2,7 +2,12 @@
 # "Ryoku Mono" font family: GRUB only loads the one font NixOS hands it through
 # `boot.loader.grub.font`, so every label uses that single font.
 # Leading underscore: ignored by import-tree, imported explicitly by stylix.nix.
-{ pkgs, title }:
+{
+  pkgs,
+  title,
+  # Background image (a PNG); the same one the greeter shows.
+  wallpaper,
+}:
 let
   rev = "0bf11741b22f69f22ad2733025671c7d0a5e1a47";
   asset =
@@ -11,8 +16,15 @@ let
       inherit hash;
       url = "https://raw.githubusercontent.com/ryoku-dev/ryoku/${rev}/fedora/system/boot/grub/theme/${name}";
     };
-  wall = asset "ryoku-wall.png" "sha256-Y8cW4frdTXUHxUe/B/x10PWiiuZfKuJ8GwothknC/+8=";
   select = asset "select_c.png" "sha256-FxhZj3fQFvwwlJUSAXmtOunlB8OWiG9eeYSMFt7D4CI=";
+
+  # The same image as the greeter, darkened so the cream menu text stays legible
+  # over its bright areas.
+  dimmedWallpaper =
+    pkgs.runCommand "grub-wallpaper.png" { nativeBuildInputs = [ pkgs.imagemagick ]; }
+      ''
+        magick ${wallpaper} -fill '#060607' -colorize 45% png32:$out
+      '';
 
   mono = pkgs.nerd-fonts.jetbrains-mono;
   font = "Ryoku Mono Regular 20";
@@ -43,7 +55,7 @@ let
   themeTxt = ''
     title-text: ""
     desktop-color: "#060607"
-    desktop-image: "ryoku-wall.png"
+    desktop-image: "wallpaper.png"
     desktop-image-scale-method: "crop"
     terminal-font: "${font}"
     # Full screen: GRUB boots an entry inside its terminal window, and the default
@@ -101,7 +113,7 @@ in
       ''
         mkdir $out
         cp $themeTxtPath $out/theme.txt
-        cp ${wall} $out/ryoku-wall.png
+        cp ${dimmedWallpaper} $out/wallpaper.png
         cp ${select} $out/select_c.png
       '';
 }

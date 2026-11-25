@@ -1,4 +1,4 @@
-{ inputs, ... }: {
+{ inputs, self, ... }: {
   flake-file.inputs = {
     stylix = {
       url = "github:nix-community/stylix/release-26.05";
@@ -36,6 +36,9 @@
       config,
       ...
     }:
+    let
+      isAndromeda = config.networking.hostName == "andromeda";
+    in
     {
       imports = [
         inputs.stylix.nixosModules.stylix
@@ -47,8 +50,7 @@
         polarity = "dark";
         # Warm "paper and ink" palette on andromeda only; other hosts keep the
         # original blue-grey Ryoku palette.
-        base16Scheme =
-          if config.networking.hostName == "andromeda" then ./_files/ryoku-bone.yaml else ./_files/ryoku.yaml;
+        base16Scheme = if isAndromeda then ./_files/ryoku-bone.yaml else ./_files/ryoku.yaml;
         targets.grub.useWallpaper = true;
         fonts = {
           serif = {
@@ -77,23 +79,42 @@
           };
         };
 
-        opacity = {
-          popups = 0.5;
-          applications = 0.5;
-          desktop = 0.5;
-          terminal = 0.8;
-        };
+        # Mostly opaque on andromeda: over a near-black base, half-transparent
+        # surfaces read as washed out on bright wallpapers.
+        opacity =
+          if isAndromeda then
+            {
+              popups = 0.85;
+              applications = 0.9;
+              desktop = 0.85;
+              terminal = 0.9;
+            }
+          else
+            {
+              popups = 0.5;
+              applications = 0.5;
+              desktop = 0.5;
+              terminal = 0.8;
+            };
       };
 
-      # Ryoku GRUB theme on andromeda; overrides the Stylix-generated one.
+      # Space Grotesk, Ryoku's display face (used by its Discord theme and clocks).
+      fonts.packages = lib.mkIf isAndromeda [
+        self.packages.${pkgs.stdenv.hostPlatform.system}.space-grotesk
+      ];
+
+      # Ryoku GRUB theme on andromeda; overrides the Stylix-generated one. It
+      # shows the same wallpaper as the greeter (stylix.image, the midnight
+      # hour), so boot, greeter and the 00:00 desktop are one continuous image.
       boot.loader.grub =
         let
           ryokuGrub = import ./_ryoku-grub.nix {
             inherit pkgs;
             title = "Andromeda";
+            wallpaper = config.stylix.image;
           };
         in
-        lib.mkIf (config.networking.hostName == "andromeda") {
+        lib.mkIf isAndromeda {
           font = lib.mkForce (toString ryokuGrub.font);
           theme = lib.mkForce ryokuGrub.theme;
         };

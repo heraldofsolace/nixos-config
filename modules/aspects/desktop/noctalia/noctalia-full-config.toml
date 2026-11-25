@@ -352,16 +352,17 @@ sunset = ""
 [lockscreen]
 allow_empty_password = false
 blur_intensity = 1.0
-blurred_desktop = true
+blurred_desktop = false
 edge_smoothness = 0.3
 enabled = true
 fingerprint = true
 lock_before_suspend = true
 monitors = []
-tint_intensity = 0.9
+tint_intensity = 0.4
 transition = ["disc"]
 transition_duration = 1150.0
-wallpaper = ""
+# Symlink kept current by awww-schedule / wallpaper-picker (packages/awww-schedule).
+wallpaper = "/home/aniket/.local/state/wallpaper/current"
 
 [lockscreen_widgets]
 enabled = true

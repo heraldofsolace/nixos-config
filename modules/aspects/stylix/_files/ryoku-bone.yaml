@@ -6,7 +6,7 @@ author: "Derived from ryoku.yaml; warm neutral base00..base07 after Ryoku's pape
 variant: "dark"
 base00: "#0b0a09" # ink
 base01: "#151311" # raised surface
-base02: "#232019" # selection / container
+base02: "#2b2721" # selection / container, inactive window border
 base03: "#6f675d" # comments, outline
 base04: "#a69d90" # muted foreground
 base05: "#e4ddd0" # bone, default foreground

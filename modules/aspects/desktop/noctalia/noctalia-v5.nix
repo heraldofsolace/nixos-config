@@ -53,7 +53,9 @@
         let
           colorScheme = {
             dark = with config.lib.stylix.colors.withHashtag; {
-              mPrimary = base0D;
+              # base0A (warm sand) rather than base0D (blue): keeps the shell on the
+              # paper-and-ink palette without turning the terminal's ANSI blue warm.
+              mPrimary = base0A;
               mOnPrimary = base00;
               mSecondary = base0E;
               mOnSecondary = base00;

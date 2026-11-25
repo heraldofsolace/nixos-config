@@ -875,8 +875,8 @@ hl.config({
         active_opacity = 0.98,
         blur = {
             enabled = true,
-            size = 3,
-            passes = 3,
+            size = 4,
+            passes = 2,
             ignore_opacity = true,
             new_optimizations = true,
             xray = false,
@@ -890,8 +890,9 @@ hl.config({
             enabled = true,
             offset = "0, 5",
             range = 45,
-            render_power = 1,
-            color = "0x000000"
+            render_power = 2,
+            -- 0xAARRGGBB: the old "0x000000" had a zero alpha byte, i.e. an invisible shadow.
+            color = "rgba(000000b3)"
         }
     },
     ecosystem = {
@@ -910,7 +911,7 @@ hl.config({
     group = {
         groupbar = {
             col = {
-                active = nix.vars.blue,
+                active = nix.vars.sand,
                 inactive = nix.vars.base03
             },
             font_size = 10,
@@ -918,7 +919,7 @@ hl.config({
         },
         col = {
             border_active = {
-                colors = {nix.vars.mauve, nix.vars.red, nix.vars.blue},
+                colors = {nix.vars.mauve, nix.vars.red, nix.vars.sand},
                 angle = 45
             },
             border_inactive = {
@@ -926,7 +927,7 @@ hl.config({
                 angle = 45
             },
             border_locked_active = {
-                colors = {nix.vars.mauve, nix.vars.blue},
+                colors = {nix.vars.mauve, nix.vars.sand},
                 angle = 45
             },
             border_locked_inactive = {

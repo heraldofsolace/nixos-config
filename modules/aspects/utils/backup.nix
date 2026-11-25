@@ -16,7 +16,8 @@
         # are plaintext in a sops file), so the host keeps evaluating and activating until then. Create it with
         #   sops secrets/keys.yaml     # add:  restic-b2-env: "AWS_ACCESS_KEY_ID=<keyID>\nAWS_SECRET_ACCESS_KEY=<applicationKey>\n"
         hasB2 = lib.hasInfix "\nrestic-b2-env:" (builtins.readFile ../../../secrets/keys.yaml);
-        endpoint = "s3.us-west-005.backblazeb2.com";
+        # The cluster number in the key ID (005...) names the endpoint: 005 is us-east-005. The bucket page shows it.
+        endpoint = "s3.us-east-005.backblazeb2.com";
         bucket = "aniket-miranda-restic";
         b2Repository = "s3:${endpoint}/${bucket}/miranda";
         # Same retention idea as the local repo, but short: B2 storage is billed per GB-month.
@@ -48,15 +49,16 @@
             "/var/backups/postgres-dump"
           ];
 
-          # pg_dumpall as root relies on postgresql.nix's current pg_hba.conf
-          # `trust` policy for local connections.
+          # The unit runs as root, which is not a PostgreSQL role, so connect as postgres (postgresql.nix lets local
+          # connections in with `trust`). `nextcloud-occ` is a wrapper in the system profile only, not on the
+          # unit's PATH, hence the store path. Both used to fail, so the local repository was never created.
           backupPrepareCommand = ''
             mkdir -p /var/backups/postgres-dump
-            ${config.services.postgresql.package}/bin/pg_dumpall > /var/backups/postgres-dump/dump.sql
-            nextcloud-occ maintenance:mode --on
+            ${config.services.postgresql.package}/bin/pg_dumpall -U postgres > /var/backups/postgres-dump/dump.sql
+            ${config.services.nextcloud.occ}/bin/nextcloud-occ maintenance:mode --on
           '';
           backupCleanupCommand = ''
-            nextcloud-occ maintenance:mode --off
+            ${config.services.nextcloud.occ}/bin/nextcloud-occ maintenance:mode --off
           '';
 
           timerConfig = {

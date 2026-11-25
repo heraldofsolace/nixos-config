@@ -249,6 +249,17 @@ in
       services.atd.allowEveryone = true;
     };
 
+  # awww with AVIF support, contributed through the `nixpkgsOverlays` quirk (a function returning the list, as den
+  # would otherwise apply the overlay functions itself).
+  blazar.hyprland.nixpkgsOverlays = _: [
+    (_final: prev: {
+      awww = prev.awww.overrideAttrs (oldAttrs: {
+        buildInputs = oldAttrs.buildInputs ++ [ prev.dav1d ];
+        cargoBuildFlags = [ "--features=avif" ];
+      });
+    })
+  ];
+
   blazar.hyprland.includes = [
     blazar.noctalia-v5
     blazar.desktop._.phone-deck

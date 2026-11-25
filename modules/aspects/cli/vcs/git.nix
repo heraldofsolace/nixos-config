@@ -1,4 +1,7 @@
 {
+  # Shell aliases are an aspect class (modules/plumbing/den/classes/aliases.nix): this lands in `home.shellAliases`.
+  blazar.vcs.aliases.g = "git";
+
   blazar.vcs.homeManager =
     {
       lib,

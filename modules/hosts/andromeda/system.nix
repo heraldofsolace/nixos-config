@@ -68,6 +68,10 @@
   };
 
   den.aspects.andromeda = {
+    # grub2 with ZFS support: the root pool is ZFS (see _zfs.nix). The list sits behind a function so that den hands
+    # it to the consumer whole instead of applying the overlay functions inside it.
+    nixpkgsOverlays = _: [ (import ./_grub-zfs-overlay.nix) ];
+
     nixos.imports = with inputs; [
       ./_hardware-configuration.nix
       ./_zfs.nix

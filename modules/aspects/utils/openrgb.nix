@@ -82,5 +82,26 @@
           userService.enable = true;
         };
       };
+
+    # The system openrgb.service already runs the SDK server at boot; the GUI
+    # auto-connects to it as a client, so autostarting it minimized to the tray
+    # does not fight the server for the hardware.
+    homeManager =
+      { pkgs, ... }:
+      {
+        systemd.user.services.openrgb = {
+          Unit = {
+            Description = "OpenRGB GUI (minimized to tray)";
+            After = [ "graphical-session.target" ];
+            PartOf = [ "graphical-session.target" ];
+          };
+          Service = {
+            ExecStart = "${pkgs.openrgb-with-all-plugins}/bin/openrgb --startminimized";
+            Restart = "on-failure";
+            RestartSec = 5;
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
+      };
   };
 }

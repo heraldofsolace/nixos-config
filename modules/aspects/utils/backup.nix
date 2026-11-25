@@ -104,7 +104,9 @@
             IOSchedulingClass = "idle";
           };
           script = ''
-            restic cat config >/dev/null 2>&1 || restic init --copy-chunker-params
+            # `--no-lock`: taking a lock writes to B2, so a full account (storage cap) made this check fail and the
+            # script then tried to `init` an existing repository, hiding the real error.
+            restic cat config --no-lock >/dev/null 2>&1 || restic init --copy-chunker-params
             restic copy
             restic forget --prune ${lib.concatStringsSep " " b2Keep}
             restic check

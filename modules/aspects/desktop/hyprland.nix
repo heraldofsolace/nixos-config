@@ -357,77 +357,183 @@ in
           }/bin/awww-schedule "''${args[@]}"
         '';
       };
-      allWalls = pkgs.linkFarm "ryoku-walls" (
+      allWallsEntries =
         map (i: {
           name = "hourly-${padString i}.png";
           path = wallpaper-name i;
         }) (lib.range 0 23)
-        ++ extraWalls
-      );
-      # Menu: set the wallpaper of each hour, pin one wallpaper, or go back to the
-      # hourly schedule. Hour assignments persist in the schedule file.
+        ++ extraWalls;
+      allWalls = pkgs.linkFarm "ryoku-walls" allWallsEntries;
+      pickerExe = "${wallpaper-picker}/bin/wallpaper-picker";
+
+      # Wallpaper picker. The UI is a set of elephant menus (written to ~/.config/elephant/menus below) that
+      # walker shows with a thumbnail per entry and a large preview of the highlighted one; every menu action
+      # calls back into the wallpaper-picker script, which owns the state (the schedule file, the `current`
+      # link, the queued `at` jobs). walker's dmenu mode is text only, hence not used.
       wallpaper-picker = pkgs.writeShellApplication {
         name = "wallpaper-picker";
         runtimeInputs = with pkgs; [
           awww
           coreutils
-          findutils
           gawk
           gnugrep
         ];
         text = ''
+          # Also runs from elephant, whose PATH may lack the setuid at/atq/atrm wrappers.
+          export PATH="/run/wrappers/bin:$PATH"
           schedule=${scheduleFile}
+          pending="''${XDG_RUNTIME_DIR:-/tmp}/wallpaper-picker-hour"
+          walker=${config.programs.walker.package}/bin/walker
           ${assignedFn}
 
-          menu() { walker --dmenu --placeholder "$1" || true; }
-          walls() { find -L ${allWalls} -type f -printf '%f\n' | sort; }
-          hours() {
-            for h in $(seq 0 23); do
-              hh=$(printf '%02d' "$h")
-              echo "$hh:00  $(assigned "$hh")"
-            done
-          }
-
-          set_hours() {
-            changed=0
-            while true; do
-              hour=$(hours | menu "Hour (Esc when done)")
-              [ -n "$hour" ] || break
-              hh=''${hour%%:*}
-              pick=$(walls | menu "Wallpaper for $hh:00")
-              [ -n "$pick" ] || continue
+          case "''${1:-menu}" in
+            menu) exec "$walker" -m menus:wallpaper ;;
+            pin)
+              ${clearAwwwJobs}
+              mkdir -p "$(dirname ${currentWallpaper})"
+              ln -sfn "$2" ${currentWallpaper}
+              exec awww img "$2" --transition-type center
+              ;;
+            # The hour menu stores the chosen hour, then opens the wallpaper menu for it.
+            choose-hour)
+              echo "$2" > "$pending"
+              exec "$walker" -m menus:wallpaper-set
+              ;;
+            # Save the wallpaper for the pending hour, apply the schedule, and go back to the hour list so
+            # several hours can be set in a row (Esc to finish).
+            set-hour)
+              hh=$(cat "$pending")
+              pick=$(basename "$2")
               mkdir -p "$(dirname "$schedule")"
               tmp=$(mktemp)
               if [ -f "$schedule" ]; then awk -F'\t' -v h="$hh" '$1 != h' "$schedule" > "$tmp"; fi
               printf '%s\t%s\n' "$hh" "$pick" >> "$tmp"
               mv "$tmp" "$schedule"
-              changed=1
-            done
-            if [ "$changed" = 1 ]; then exec ${awww-script}/bin/awww; fi
-          }
-
-          resume="Resume hourly schedule"
-          reset="Reset hourly schedule to defaults"
-          mode=$(printf '%s\n' "Set hourly wallpapers" "Pin one wallpaper now" "$resume" "$reset" | menu "Wallpaper")
-          case "$mode" in
-            "Set hourly wallpapers") set_hours ;;
-            "Pin one wallpaper now")
-              pick=$(walls | menu "Pin wallpaper")
-              [ -n "$pick" ] || exit 0
-              ${clearAwwwJobs}
-              mkdir -p "$(dirname ${currentWallpaper})"
-              ln -sfn "${allWalls}/$pick" ${currentWallpaper}
-              exec awww img "${allWalls}/$pick" --transition-type center
+              ${awww-script}/bin/awww
+              exec "$walker" -m menus:wallpaper-hours
               ;;
-            "$resume") exec ${awww-script}/bin/awww ;;
-            "$reset")
+            resume) exec ${awww-script}/bin/awww ;;
+            reset)
               rm -f "$schedule"
               exec ${awww-script}/bin/awww
               ;;
-            *) ;;
+            *)
+              echo "usage: wallpaper-picker [menu|pin FILE|choose-hour HH|set-hour FILE|resume|reset]" >&2
+              exit 1
+              ;;
           esac
         '';
       };
+
+      # walker's gdk-pixbuf cannot decode webp (it panics and aborts on the first one), and the originals are up
+      # to 19 MB, so icons and previews use small JPEG thumbnails; the wallpaper that gets applied is the original.
+      wallpaperThumbs =
+        pkgs.runCommand "ryoku-wall-thumbs" { nativeBuildInputs = [ pkgs.imagemagick ]; }
+          ''
+            mkdir $out
+            ${lib.concatMapStringsSep "\n" (
+              e: ''magick "${e.path}[0]" -auto-orient -resize 960x -quality 85 "jpg:$out/${e.name}.jpg"''
+            ) allWallsEntries}
+          '';
+      luaWalls = lib.concatMapStringsSep ", " (e: ''"${e.name}"'') allWallsEntries;
+      wallpaperLuaHead = ''
+        local dir = "${allWalls}/"
+        local thumbs = "${wallpaperThumbs}/"
+        local picker = "${pickerExe}"
+        local walls = { ${luaWalls} }
+      '';
+      # A menu listing every wallpaper; selecting one runs `wallpaper-picker <verb> <file>`.
+      wallpaperListMenu = name: pretty: verb: ''
+        Name = "${name}"
+        NamePretty = "${pretty}"
+        Icon = "preferences-desktop-wallpaper"
+        Cache = true
+        HideFromProviderlist = true
+        SearchName = true
+        ${wallpaperLuaHead}
+        Action = picker .. " ${verb} %VALUE%"
+
+        function GetEntries()
+          local entries = {}
+          for _, name in ipairs(walls) do
+            local path = dir .. name
+            local thumb = thumbs .. name .. ".jpg"
+            table.insert(entries, { Text = name, Value = path, Icon = thumb, Preview = thumb, PreviewType = "file" })
+          end
+          return entries
+        end
+      '';
+      wallpaperHoursMenu = ''
+        Name = "wallpaper-hours"
+        NamePretty = "Hourly wallpapers"
+        Icon = "preferences-desktop-wallpaper"
+        Cache = false
+        HideFromProviderlist = true
+        SearchName = true
+        ${wallpaperLuaHead}
+        Action = picker .. " choose-hour %VALUE%"
+
+        local known = {}
+        for _, name in ipairs(walls) do known[name] = true end
+
+        -- The wallpaper assigned to hour hh: the schedule file, else the default hourly-HH.png.
+        local function assigned(hh)
+          local base = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+          local pick = nil
+          local f = io.open(base .. "/wallpaper-schedule/hours.tsv", "r")
+          if f then
+            for line in f:lines() do
+              local h, name = line:match("^(%d%d)\t(.+)$")
+              if h == hh then pick = name end
+            end
+            f:close()
+          end
+          if pick and known[pick] then return pick end
+          return "hourly-" .. hh .. ".png"
+        end
+
+        function GetEntries()
+          local entries = {}
+          for h = 0, 23 do
+            local hh = string.format("%02d", h)
+            local name = assigned(hh)
+            table.insert(entries, {
+              Text = hh .. ":00",
+              Subtext = name,
+              Value = hh,
+              Icon = thumbs .. name .. ".jpg",
+              Preview = thumbs .. name .. ".jpg",
+              PreviewType = "file",
+            })
+          end
+          return entries
+        end
+      '';
+      wallpaperMainMenu = ''
+        name = "wallpaper"
+        name_pretty = "Wallpaper"
+        icon = "preferences-desktop-wallpaper"
+
+        [[entries]]
+        text = "Set hourly wallpapers"
+        icon = "appointment-new"
+        submenu = "wallpaper-hours"
+
+        [[entries]]
+        text = "Pin one wallpaper now"
+        icon = "emblem-favorite"
+        submenu = "wallpaper-pin"
+
+        [[entries]]
+        text = "Resume hourly schedule"
+        icon = "media-playlist-repeat"
+        actions = { "wallpaper_use" = "${pickerExe} resume" }
+
+        [[entries]]
+        text = "Reset hourly schedule to defaults"
+        icon = "edit-undo"
+        actions = { "wallpaper_use" = "${pickerExe} reset" }
+      '';
       # awww-script =
       #   let
       #     myawww = pkgs.awww.overrideAttrs (oldAttrs: {
@@ -479,6 +585,26 @@ in
           # inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
         ];
       programs.waveterm.enable = true;
+      # Wallpaper picker menus (see wallpaper-picker above). elephant reads menus at startup, so a change to
+      # any of them restarts it.
+      xdg.configFile."elephant/menus/wallpaper.toml".text = wallpaperMainMenu;
+      xdg.configFile."elephant/menus/wallpaper-pin.lua".text =
+        wallpaperListMenu "wallpaper-pin" "Pin wallpaper"
+          "pin";
+      xdg.configFile."elephant/menus/wallpaper-set.lua".text =
+        wallpaperListMenu "wallpaper-set" "Wallpaper for the hour"
+          "set-hour";
+      xdg.configFile."elephant/menus/wallpaper-hours.lua".text = wallpaperHoursMenu;
+      systemd.user.services.elephant.Unit.X-Restart-Triggers = [
+        (builtins.hashString "sha256" (
+          lib.concatStrings [
+            wallpaperMainMenu
+            (wallpaperListMenu "wallpaper-pin" "Pin wallpaper" "pin")
+            (wallpaperListMenu "wallpaper-set" "Wallpaper for the hour" "set-hour")
+            wallpaperHoursMenu
+          ]
+        ))
+      ];
       # Ryoku's fastfetch layout. The emblem is rendered with chafa because
       # waveterm does not speak the kitty graphics protocol.
       xdg.configFile."fastfetch/config.jsonc".source = pkgs.replaceVars ./_files/fastfetch.jsonc {

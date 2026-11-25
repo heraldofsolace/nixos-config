@@ -92,10 +92,13 @@
             RESTIC_PASSWORD_FILE = local.passwordFile;
             RESTIC_FROM_REPOSITORY = local.repository;
             RESTIC_FROM_PASSWORD_FILE = local.passwordFile;
+            # Without HOME or XDG_CACHE_HOME restic runs uncached, which makes every B2 listing slower.
+            RESTIC_CACHE_DIR = "/var/cache/restic-copy-b2";
           };
           serviceConfig = {
             Type = "oneshot";
             EnvironmentFile = config.sops.secrets.restic-b2-env.path;
+            CacheDirectory = "restic-copy-b2";
             TimeoutStartSec = "infinity";
             Nice = 10;
             IOSchedulingClass = "idle";

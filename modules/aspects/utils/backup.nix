@@ -1,7 +1,32 @@
 {
   blazar.utils.backup = {
     nixos =
-      { config, pkgs, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      let
+        # Off-site copy on Backblaze B2. restic encrypts on this machine before anything is uploaded (AES-256 with a
+        # key derived from the repository password), so B2 only ever stores ciphertext; B2's own server-side
+        # encryption is a second layer under keys Backblaze holds. TLS protects the upload.
+        #
+        # Switched on by the secret itself: the job exists once `restic-b2-env` is in secrets/keys.yaml (key names
+        # are plaintext in a sops file), so the host keeps evaluating and activating until then. Create it with
+        #   sops secrets/keys.yaml     # add:  restic-b2-env: "AWS_ACCESS_KEY_ID=<keyID>\nAWS_SECRET_ACCESS_KEY=<applicationKey>\n"
+        hasB2 = lib.hasInfix "\nrestic-b2-env:" (builtins.readFile ../../../secrets/keys.yaml);
+        endpoint = "s3.us-west-005.backblazeb2.com";
+        bucket = "aniket-miranda-restic";
+        b2Repository = "s3:${endpoint}/${bucket}/miranda";
+        # Same retention idea as the local repo, but short: B2 storage is billed per GB-month.
+        b2Keep = [
+          "--keep-daily 2"
+          "--keep-weekly 1"
+          "--keep-monthly 1"
+        ];
+        local = config.services.restic.backups.miranda;
+      in
       {
         sops.secrets.restic-repo-password = {
           key = "restic-repo-password";
@@ -9,10 +34,8 @@
         };
 
         services.restic.backups.miranda = {
-          # PLACEHOLDER: a local path protects against accidental deletion/
-          # corruption but not disk/hardware loss. Point this at a real
-          # offsite target (Backblaze B2, andromeda over tailscale, etc.)
-          # once decided - everything else here is ready to go as-is.
+          # The local repository protects against accidental deletion and corruption, not against losing the
+          # machine; restic-copy-b2 below sends every snapshot off-site once the B2 secret exists.
           repository = "/var/backups/restic-repo";
           passwordFile = config.sops.secrets.restic-repo-password.path;
           initialize = true;
@@ -49,6 +72,39 @@
         };
 
         environment.systemPackages = [ pkgs.restic ];
+
+        # After each local backup, copy its snapshots to B2. Copying (instead of a second `backup` run) keeps
+        # Nextcloud's maintenance mode to the fast local run and uploads exactly the snapshots that were verified
+        # locally. The B2 repository is created with the local repository's chunker parameters so identical data
+        # deduplicates. The first run uploads everything and can take hours.
+        sops.secrets.restic-b2-env = lib.mkIf hasB2 {
+          key = "restic-b2-env";
+          sopsFile = ../../../secrets/keys.yaml;
+        };
+        systemd.services.restic-backups-miranda.onSuccess = lib.mkIf hasB2 [ "restic-copy-b2.service" ];
+        systemd.services.restic-copy-b2 = lib.mkIf hasB2 {
+          description = "Copy restic snapshots to Backblaze B2 and prune them there";
+          path = [ pkgs.restic ];
+          environment = {
+            RESTIC_REPOSITORY = b2Repository;
+            RESTIC_PASSWORD_FILE = local.passwordFile;
+            RESTIC_FROM_REPOSITORY = local.repository;
+            RESTIC_FROM_PASSWORD_FILE = local.passwordFile;
+          };
+          serviceConfig = {
+            Type = "oneshot";
+            EnvironmentFile = config.sops.secrets.restic-b2-env.path;
+            TimeoutStartSec = "infinity";
+            Nice = 10;
+            IOSchedulingClass = "idle";
+          };
+          script = ''
+            restic cat config >/dev/null 2>&1 || restic init --copy-chunker-params
+            restic copy
+            restic forget --prune ${lib.concatStringsSep " " b2Keep}
+            restic check
+          '';
+        };
       };
   };
 }

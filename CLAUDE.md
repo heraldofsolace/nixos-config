@@ -130,6 +130,10 @@ andromeda is the pool's remote builder (`builder = { ... }` in its den registry 
 
 `blazar.laptop` (horologium) sets a battery charge limit (75-80 %) at boot and after resume; `battery-charge full` charges to 100 % until the next boot, `battery-charge limit` goes back, `battery-charge status` shows it. `phone clipboard|ring|ping|list` (andromeda, bound to `Super+Alt+P` / `Super+Alt+R`) drive KDE Connect on every reachable phone or tablet.
 
+### Off-site backups (Backblaze B2)
+
+miranda's local restic repo (`/var/backups/restic-repo`, `modules/aspects/utils/backup.nix`) is copied to a B2 bucket after every local backup by `restic-copy-b2` (`restic copy`, then `forget --prune` and `check`). restic encrypts before upload, so B2 only stores ciphertext; the repository password is `restic-repo-password` (lose it and the data is gone, so keep an offline copy). The job exists only once the sops secret `restic-b2-env` (`AWS_ACCESS_KEY_ID=…` / `AWS_SECRET_ACCESS_KEY=…` lines) is in `secrets/keys.yaml`; until then nothing changes on miranda. The bucket, endpoint and retention are constants at the top of that file.
+
 ### Secrets
 
 Secrets are managed with `sops-nix`. Encrypted files are `secrets/user-passwords.yaml`, `secrets/keys.yaml`, and `secrets/nixflix-keys.yaml`. Update recipients with `just sops-update` (or `just sou secrets/<file>`). `.sops.yaml` authorizes Aniket's key plus all three host keys. The SOPS GPG keys are derived from SSH host keys; `sops.gnupg.sshKeyPaths` checks both `/persist/etc/ssh/ssh_host_rsa_key` and `/etc/ssh/ssh_host_rsa_key`.

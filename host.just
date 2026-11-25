@@ -11,11 +11,11 @@ alias bo := boot
 boot HOST=host *ARGS:
     @#nixos-rebuild boot --flake .#{{HOST}} --target-host {{HOST}} --sudo --ask-sudo-password
     nix build --no-link --accept-flake-config .#checks.{{arch()}}-{{os()}}.{{HOST}}-evaluates
-    nh os boot --hostname {{HOST}} --target-host aniket@{{ if HOST == "miranda" { "192.168.0.4" } else { HOST } }} {{ARGS}} -- --impure
+    nh os boot --hostname {{HOST}} --target-host aniket@{{ if HOST == "miranda" { "192.168.0.4" } else { HOST } }} --elevation-strategy passwordless {{ARGS}} -- --impure
 
 alias s := switch
 [default]
 switch HOST=host *ARGS:
     @#nixos-rebuild switch --flake .#{{HOST}} --target-host {{HOST}} --sudo --ask-sudo-password
     nix build --no-link --accept-flake-config .#checks.{{arch()}}-{{os()}}.{{HOST}}-evaluates
-    nh os switch --hostname {{HOST}} --target-host aniket@{{ if HOST == "miranda" { "192.168.0.4" } else { HOST } }} {{ARGS}} -- --impure
+    nh os switch --hostname {{HOST}} --target-host aniket@{{ if HOST == "miranda" { "192.168.0.4" } else { HOST } }} --elevation-strategy passwordless {{ARGS}} -- --impure

@@ -120,7 +120,7 @@ Andromeda and Miranda import disko configurations from their `_disko.nix` files.
 
 ### Remote access
 
-Miranda is a tagged Tailscale host, so its name does not resolve for SSH — `ssh miranda` fails. Reach it over the LAN with `ssh aniket@192.168.0.4` or `ssh aniket@miranda.lan.internal`. Key auth only (`PasswordAuthentication = false`). The `miranda.dorper-ghost.ts.net` name in `modules/hosts/miranda/system.nix` exists for Tailscale TLS certificate renewal, not for SSH.
+Miranda is a tagged Tailscale host, so its name does not resolve for SSH — `ssh miranda` fails, and `miranda.lan.internal` is not in the router's DNS. Reach it over the LAN with `ssh aniket@192.168.0.4`; `just host::switch miranda` and `host::boot miranda` use that IP. Key auth only (`PasswordAuthentication = false`). The `miranda.dorper-ghost.ts.net` name in `modules/hosts/miranda/system.nix` exists for Tailscale TLS certificate renewal, not for SSH.
 
 ### Remote builds
 

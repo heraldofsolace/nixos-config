@@ -110,6 +110,16 @@
             <test name="family"><string>sans-serif</string></test>
             <edit name="family" mode="prepend" binding="strong"><string>Noto Sans Bengali</string></edit>
           </match>
+          <match target="pattern">
+            <test name="lang" compare="contains"><string>ja</string></test>
+            <test name="family"><string>sans-serif</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Noto Sans CJK JP</string></edit>
+          </match>
+          <match target="pattern">
+            <test name="lang" compare="contains"><string>ja</string></test>
+            <test name="family"><string>serif</string></test>
+            <edit name="family" mode="prepend" binding="strong"><string>Noto Serif CJK JP</string></edit>
+          </match>
         </fontconfig>
       '';
     };
@@ -138,20 +148,65 @@
         pkgs.sane-airscan
       ];
 
-      # Input method for typing Japanese.
+      # Input methods through fcitx5, started by hyprland.lua (the XDG autostart entry never runs in that session):
+      # Japanese via Mozc and Bengali via OpenBangla's Avro phonetic (type "ami" -> আমি), plus the Probhat XKB layout.
+      # Mozc and Avro are typed as latin letters, so they are independent of the keyboard's own layout. Ctrl+Space
+      # toggles between English and the last input method; pressed repeatedly it cycles through all of them.
+      # The profile is declared here and linked read-only into ~/.config/fcitx5 below (the user profile would win
+      # over /etc). `ignoreUserConfig` is not used: it makes fcitx5 skip its user directory, and OpenBangla fails
+      # to load without one ("Failed to create user directory").
       i18n.inputMethod = {
         type = "fcitx5";
         enable = true;
-        fcitx5.addons = with pkgs; [
-          fcitx5-mozc
-          fcitx5-gtk
-          # fcitx5-openbangla-keyboard
-        ];
+        fcitx5 = {
+          addons = with pkgs; [
+            fcitx5-mozc
+            fcitx5-gtk
+            (openbangla-keyboard.override {
+              withFcitx5Support = true;
+              withIbusSupport = false;
+            })
+          ];
+          settings.inputMethod = {
+            GroupOrder."0" = "Default";
+            "Groups/0" = {
+              Name = "Default";
+              "Default Layout" = "us";
+              DefaultIM = "keyboard-us";
+            };
+            "Groups/0/Items/0" = {
+              Name = "keyboard-us";
+              Layout = "";
+            };
+            "Groups/0/Items/1" = {
+              Name = "mozc";
+              Layout = "";
+            };
+            "Groups/0/Items/2" = {
+              Name = "openbangla";
+              Layout = "";
+            };
+            "Groups/0/Items/3" = {
+              Name = "keyboard-in-ben_probhat";
+              Layout = "";
+            };
+          };
+        };
       };
       environment.sessionVariables = {
         XMODIFIERS = "@im=fcitx";
         QT_IM_MODULE = "fcitx";
         GTK_IM_MODULE = "fcitx";
+      };
+    };
+
+  # fcitx5 reads ~/.config/fcitx5/profile before /etc/xdg/fcitx5/profile, so link the declared one over it.
+  blazar.workstation.peripherals.homeManager =
+    { osConfig, ... }:
+    {
+      xdg.configFile."fcitx5/profile" = {
+        source = osConfig.environment.etc."xdg/fcitx5/profile".source;
+        force = true;
       };
     };
 }

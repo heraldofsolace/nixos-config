@@ -37,13 +37,18 @@
       ];
       programs.noctalia =
         let
-          noctaliaCustomSettings = (builtins.fromTOML (builtins.readFile ./noctalia-full-config.toml)) // {
-            theme.mode = config.stylix.polarity;
-            dock.background_opacity = config.stylix.opacity.desktop;
-            notification.background_opacity = config.stylix.opacity.popups;
-            osd.background_opacity = config.stylix.opacity.popups;
-            shell.font_family = config.stylix.fonts.sansSerif.name;
-          };
+          # recursiveUpdate, not `//`: a shallow merge replaced the whole
+          # theme/dock/shell tables with just the stylix keys below and
+          # silently dropped every other key the file sets in them.
+          noctaliaCustomSettings =
+            lib.recursiveUpdate (builtins.fromTOML (builtins.readFile ./noctalia-full-config.toml))
+              {
+                theme.mode = config.stylix.polarity;
+                dock.background_opacity = config.stylix.opacity.desktop;
+                notification.background_opacity = config.stylix.opacity.popups;
+                osd.background_opacity = config.stylix.opacity.popups;
+                shell.font_family = config.stylix.fonts.sansSerif.name;
+              };
         in
         {
           enable = true;

@@ -3,6 +3,7 @@
     stylix = {
       url = "github:nix-community/stylix/release-26.05";
       # url = "git+file:///home/aniket/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
   blazar.stylix.homeManager = { pkgs, ... }: {

@@ -1,5 +1,8 @@
 { inputs, ... }: {
-  flake-file.inputs.nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
+  flake-file.inputs.nix-vscode-extensions = {
+    url = "github:nix-community/nix-vscode-extensions";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
   blazar.editors.vscode.nixos = {
     nixpkgs.overlays = [
       inputs.nix-vscode-extensions.overlays.default

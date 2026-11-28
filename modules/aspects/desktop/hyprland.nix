@@ -47,7 +47,10 @@ in
       url = "github:AvengeMedia/dgop";
       inputs.nixpkgs.follows = "latest";
     };
-    hyprland-profile-switcher.url = "github:heraldofsolace/hyprland-profile-switcher";
+    hyprland-profile-switcher = {
+      url = "github:heraldofsolace/hyprland-profile-switcher";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     elephant.url = "github:abenz1267/elephant";
 
     walker = {
@@ -60,66 +63,8 @@ in
     {
       pkgs,
       lib,
-      config,
       ...
     }:
-    let
-      # Same nixpkgs snapshot hardware.graphics.package pulls mesa from
-      # below - needed again for cage's own package override further down,
-      # so the greeter's compositor links against the exact mesa that's
-      # actually being served at runtime instead of the main nixpkgs pin's
-      # (mismatched) one.
-
-      # ReGreet CSS theme, same live stylix palette used everywhere else
-      # (fish's palette-cat, the Neovim dashboard gradient, etc.) so this
-      # follows if the scheme ever changes instead of drifting like a
-      # hardcoded copy would. Selectors verified against this pin's ReGreet
-      # source (src/gui/templates.rs: window/.background, entry, the
-      # suggested-action Login button, the destructive-action reboot/poweroff
-      # buttons): all real. One caveat - the clock is a plain gtk::Label inside
-      # the frame that carries the "background" class (templates.rs
-      # clock_frame) and has no .widget-clock class in this version, so the
-      # .widget-clock rule is kept for older/newer builds while
-      # `frame.background label` is what actually colours it.
-      greeterColors = config.lib.stylix.colors.withHashtag;
-      accentCursor = self.packages.${pkgs.stdenv.hostPlatform.system}.bibata-accent-cursors.override {
-        accent = config.lib.stylix.colors.base08;
-      };
-      greeterCss = ''
-        window, .background {
-          background-color: ${greeterColors.base00};
-          color: ${greeterColors.base05};
-        }
-        entry {
-          background-color: ${greeterColors.base01};
-          color: ${greeterColors.base05};
-          border-color: ${greeterColors.base0D};
-          border-radius: 8px;
-        }
-        entry:focus, entry:focus-within {
-          border-color: ${greeterColors.base08};
-          border-style: solid;
-          border-width: 1px;
-          outline-color: ${greeterColors.base08};
-          outline-style: solid;
-          outline-width: 2px;
-        }
-        button {
-          border-radius: 8px;
-        }
-        button.suggested-action {
-          background-color: ${greeterColors.base0B};
-          color: ${greeterColors.base00};
-        }
-        button.destructive-action {
-          background-color: ${greeterColors.base08};
-          color: ${greeterColors.base00};
-        }
-        .widget-clock, frame.background label {
-          color: ${greeterColors.base05};
-        }
-      '';
-    in
     {
       programs.hyprland = {
         enable = true;
@@ -189,62 +134,6 @@ in
       #   configHome = "/home/aniket";
       # };
 
-      # programs.regreet: this nixpkgs pin predates the rename to
-      # services.displayManager.regreet (verified against the actual
-      # module source in this exact pin, not just upstream HEAD). The
-      # module handles greetd wiring, the greeter user/group, and its own
-      # state dirs (/var/lib/regreet, /var/log/regreet) itself - no manual
-      # tmpfiles hacking needed here the way sysc-greet required.
-      programs.regreet = {
-        enable = true;
-        # Ryoku cursor, the same theme home.pointerCursor uses on the desktop.
-        # Scoped to regreet on purpose: stylix.cursor is deliberately left
-        # unset, so this does not leak into other hosts or home-manager.
-        # mkForce because Stylix's regreet target also defines cursorTheme
-        # (Adwaita, since no stylix.cursor is set); the greeter needs the accent
-        # Bibata, the same one home.pointerCursor uses.
-        # No size option exists on programs.regreet.cursorTheme, so the name is
-        # the whole knob; settings.GTK.cursor_theme_name follows from it.
-        cursorTheme = {
-          name = "Bibata-Modern-Accent";
-          package = accentCursor;
-        };
-        # Our rules are the only text here: mkForce drops Stylix's regreet
-        # target definition of this same option, which is a *path* to its
-        # palette CSS file. Merging a path with text stringifies the path, so
-        # before this the file written to /etc/greetd/regreet.css began with a
-        # bare store-path line (invalid CSS, never its contents) followed by
-        # our rules. The palette itself still arrives live through
-        # greeterColors below, so nothing is hardcoded by dropping it.
-        extraCss = lib.mkForce greeterCss;
-        # cage has no real output-mirroring mode (verified via its own
-        # --help - only "extend", the default that was stretching the
-        # single greeter surface across both monitors, or "last", a single
-        # output). "last" at least stops the stretch, even though the
-        # other monitor goes blank during login rather than mirroring.
-        cageArgs = [
-          "-s"
-          "-d"
-          "-m"
-          "last"
-        ];
-      };
-
-      # The module's own default_session.command (lib.mkDefault, so this
-      # plain assignment overrides it) hardcodes pkgs.cage from the main
-      # nixpkgs pin. cage must stay ABI-consistent with the driver that
-      # /run/opengl-driver serves (hyprwm/Hyprland#5148 class of failure):
-      # while the driver was pkgs-unstable.mesa that meant pkgs-unstable.cage;
-      # now that the driver is pkgs.mesa (see hardware.graphics above), the
-      # main-pin cage is again the consistent choice. The historical failure
-      # ("EGL_EXT_platform_base not supported", captured from cage's stderr)
-      # was the 26.0.3-client vs unstable-driver combination, not the main
-      # pin itself.
-      services.greetd.settings.default_session.command =
-        "${pkgs.dbus}/bin/dbus-run-session ${lib.getExe pkgs.cage} "
-        + lib.escapeShellArgs config.programs.regreet.cageArgs
-        + " -- ${lib.getExe config.programs.regreet.package}";
-
       services.atd.enable = true;
       services.atd.allowEveryone = true;
     };
@@ -262,6 +151,8 @@ in
 
   blazar.hyprland.includes = [
     blazar.noctalia-v5
+    blazar.noctalia-greeter
+    blazar.luciole
     blazar.desktop.phone-deck
   ];
   blazar.hyprland.homeManager =
@@ -750,7 +641,7 @@ in
       xdg.configFile."xdg-desktop-portal/hyprland-portals.conf".text = ''
         [preferred]
         default = hyprland;gtk
-        org.freedesktop.impl.portal.FileChooser = kde
+        org.freedesktop.impl.portal.FileChooser = luciole;gtk
       '';
 
       wayland.windowManager.hyprland = {

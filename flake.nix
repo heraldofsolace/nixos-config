@@ -66,7 +66,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     den.url = "github:denful/den";
-    deploy-rs.url = "github:serokell/deploy-rs";
+    deploy-rs = {
+      url = "github:serokell/deploy-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     determinate-nix.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
     dgop = {
       url = "github:AvengeMedia/dgop";
@@ -111,7 +114,10 @@
       url = "github:hyprwm/contrib";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hyprland-profile-switcher.url = "github:heraldofsolace/hyprland-profile-switcher";
+    hyprland-profile-switcher = {
+      url = "github:heraldofsolace/hyprland-profile-switcher";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     hyprqt6engine.url = "github:hyprwm/hyprqt6engine";
     ignoreBoy = {
       url = "github:Ookiiboy/ignoreBoy";
@@ -122,7 +128,10 @@
         systems.follows = "systems";
       };
     };
-    impermanence.url = "github:nix-community/impermanence";
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     import-tree.url = "github:denful/import-tree";
     jjui = {
       url = "github:idursun/jjui/main";
@@ -136,6 +145,7 @@
       url = "git+https://github.com/sgtaziz/lian-li-linux";
       inputs.nixpkgs.follows = "latest";
     };
+    luciole.url = "github:noctalia-dev/luciole/cachix";
     make-shell = {
       url = "github:nicknovitski/make-shell";
       inputs.flake-compat.follows = "flake-compat";
@@ -149,7 +159,10 @@
       url = "github:oddlama/nix-topology";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
+    nix-vscode-extensions = {
+      url = "github:nix-community/nix-vscode-extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixCats.url = "github:BirdeeHub/nixCats-nvim";
     nixflix = {
       url = "github:kiriwalawren/nixflix";
@@ -161,6 +174,10 @@
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-multiverse.url = "github:fzakaria/nixpkgs-multiverse";
+    noctalia-greeter = {
+      url = "github:noctalia-dev/noctalia-greeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     noctalia-v5.url = "github:noctalia-dev/noctalia/cachix";
     nur = {
       url = "github:nix-community/NUR";
@@ -185,7 +202,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    stylix.url = "github:nix-community/stylix/release-26.05";
+    stylix = {
+      url = "github:nix-community/stylix/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     systems.url = "github:nix-systems/x86_64-linux";
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";

@@ -793,7 +793,7 @@ hl.workspace_rule({
 
 hl.workspace_rule({
     workspace = "special:file",
-    on_created_empty = "dolphin"
+    on_created_empty = "luciole"
 })
 
 hl.workspace_rule({

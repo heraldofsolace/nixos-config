@@ -1,0 +1,37 @@
+name: update-flake-lock
+# Weekly `nix flake update` as a pull request, so inputs never go stale for weeks and every bump arrives with CI's
+# evaluation of all three hosts (test.yml) before it can reach main, where comin picks it up.
+#
+# One-time setup in the repository settings:
+# - Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# - Pull requests opened with the default GITHUB_TOKEN do not trigger other workflows, so test.yml would never run on
+#   them. Add a fine-grained personal access token (contents + pull requests: read and write) as the secret
+#   FLAKE_UPDATE_TOKEN; the job falls back to GITHUB_TOKEN until it exists, which still opens the PR.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  lockfile:
+    name: Update flake.lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: actions/checkout@v5
+      - uses: DeterminateSystems/update-flake-lock@main
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          pr-title: "flake.lock: weekly update"
+          pr-labels: dependencies
+          pr-body: |
+            Automated `nix flake update`. CI (`just ci`) evaluates all three hosts against this lock.
+
+            Settings that a Noctalia bump introduces or deprecates are caught by the `noctalia-config-valid` check; run
+            `just noctalia-sync` afterwards to pull the new defaults into `noctalia-full-config.toml`.
+
+            ```
+            {{ env.GIT_COMMIT_MESSAGE }}
+            ```

@@ -56,3 +56,22 @@ jobs:
           for pkg in $(nix eval --json .#packages.x86_64-linux --apply builtins.attrNames --accept-flake-config | jq -r '.[]'); do
             nix build ".#packages.x86_64-linux.$pkg" --accept-flake-config --print-out-paths
           done
+  # `flake-check` only evaluates (`--no-build`); this actually builds miranda's system, so a build that fails (a fetch
+  # that 404s, a hash that no longer matches, a derivation that breaks) is caught on the pull request instead of when
+  # comin on miranda picks up main. The closure is assembled almost entirely from the binary caches (nothing
+  # compiles); what this job builds is pushed to cachix, which miranda already substitutes from, so the deploy
+  # fetches instead of rebuilding. No CI signal here: this builds the host exactly as it deploys.
+  build-miranda:
+    needs: flake-check
+    name: Build miranda
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: wimpysworld/nothing-but-nix@main
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: actions/checkout@v5
+      - uses: cachix/cachix-action@v15
+        with:
+          name: heraldofsolace
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+      - run: nix build --accept-flake-config --no-link --print-out-paths .#nixosConfigurations.miranda.config.system.build.toplevel

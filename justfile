@@ -22,10 +22,12 @@ system := arch() + "-" + os()
 
 # Evaluation checks that need no build: this host evaluates to its own system derivation (failed assertions, an
 # unfree package that is not allowed and module errors all surface here) and every file under secrets/ is sops
-# ciphertext. `switch` and `boot` run it first, so a broken tree stops before anything is built or activated.
+# ciphertext. On andromeda it also validates the declarative Noctalia settings with the pinned Noctalia (it runs the
+# binary, which the binary cache serves). `switch` and `boot` run it first, so a broken tree stops before anything is
+# built or activated.
 alias pf := preflight
 preflight HOST=host:
-  nix build --no-link --accept-flake-config .#checks.{{system}}.{{HOST}}-evaluates .#checks.{{system}}.secrets-still-encrypted
+  nix build --no-link --accept-flake-config .#checks.{{system}}.{{HOST}}-evaluates .#checks.{{system}}.secrets-still-encrypted {{ if HOST == "andromeda" { ".#checks." + system + ".noctalia-config-valid" } else { "" } }}
 
 alias s := switch
 [default]
@@ -118,3 +120,45 @@ system-update: generate flake::update switch
 alias ge := generations
 generations:
   nh os info
+
+# `flake.nix` is generated and flake evaluation only sees tracked files, so a new module under modules/ or packages/
+# is invisible (the evaluation fails with "attribute missing") until it is at least intent-to-add. Mark every new
+# file that way, then regenerate `flake.nix`. Nothing is staged: `git add -N` records the path, not the content.
+alias wf := write-flake
+write-flake:
+  git ls-files --others --exclude-standard -z -- modules packages | xargs -0 -r git add -N --
+  nix run .#write-flake
+
+# Fold changes made in Noctalia's Settings window (and the defaults of settings a newer Noctalia introduced) back
+# into the declarative settings file, then format it and validate it. `--check` only reports the drift and exits 1
+# when the file is out of date. Run it after a Noctalia update or a session in the Settings window; the diff in git
+# is the review. Rebuild afterwards, and delete ~/.local/state/noctalia/settings.toml once it is all declared, so the
+# GUI state cannot shadow the file.
+alias ns := noctalia-sync
+noctalia-sync *ARGS:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  file=modules/aspects/desktop/noctalia/noctalia-full-config.toml
+  nix run .#noctalia-sync -- "$@"
+  if [[ " $* " != *" --check "* ]]; then
+    nix fmt "$file"
+    noctalia config validate "$file"
+  fi
+
+# Remove what piles up in the checkout: the `result` symlinks and the directories under worktrees/ that git no
+# longer registers (the worktree worker's probe leftovers; a registered worktree is never touched).
+alias cl := clean
+clean:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  git worktree prune
+  rm -f result result-*
+  registered=$(git worktree list --porcelain | sed -n 's/^worktree //p')
+  for dir in "$PWD"/worktrees/*/; do
+    [ -d "$dir" ] || continue
+    dir=${dir%/}
+    if ! grep -qxF -e "$dir" <<<"$registered" && ! grep -qF -e "$dir/" <<<"$registered"; then
+      echo "removing stale $dir"
+      rm -rf -- "$dir"
+    fi
+  done

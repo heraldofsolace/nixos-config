@@ -831,7 +831,9 @@ volume_input = true
 volume_output = true
 wifi = true
 
-[plugin_settings]
+[plugin_settings."mindnbytes/nix-status"]
+flake_dir = "/home/aniket/my-nix"
+nixos_configuration = "andromeda"
 
 [plugins]
 auto_update = "all"

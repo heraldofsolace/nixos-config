@@ -548,14 +548,8 @@ in
           ]
         ))
       ];
-      # Ryoku's fastfetch layout. The emblem is rendered with chafa because
-      # waveterm does not speak the kitty graphics protocol.
-      xdg.configFile."fastfetch/config.jsonc".source = pkgs.replaceVars ./_files/fastfetch.jsonc {
-        emblem = pkgs.fetchurl {
-          url = "https://raw.githubusercontent.com/ryoku-dev/ryoku/0bf11741b22f69f22ad2733025671c7d0a5e1a47/ryoku/assets/brand/fastfetch-emblem.png";
-          hash = "sha256-lDhJitpdpDib6HcRZ1zh45EyZvDE7hIgM5aHXwGhhHU=";
-        };
-      };
+      # fastfetch layout (Ryoku-styled, with the NixOS logo and this machine's name).
+      xdg.configFile."fastfetch/config.jsonc".source = ./_files/fastfetch.jsonc;
       home.pointerCursor = {
         gtk.enable = true;
         x11.enable = true;

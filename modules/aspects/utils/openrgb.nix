@@ -54,6 +54,36 @@
 
         services.lian-li-linux.package = lianliPackage;
 
+        # OpenRGB 1.1 only loads plugins that embed a "MetaData" JSON block;
+        # nixpkgs still ships the 1.0rc2 plugins, which it silently skips
+        # ("does not have a MetaData field"). Build the releases matching 1.1.
+        # Base them on `latest`: defaults.nix takes openrgb from there, and a
+        # plugin built against stable's Qt fails to load into its newer Qt.
+        nixpkgs.overlays = [
+          (final: prev: {
+            openrgb-plugin-effects = final.latest.openrgb-plugin-effects.overrideAttrs (_old: rec {
+              version = "1.1";
+              src = prev.fetchFromGitLab {
+                owner = "OpenRGBDevelopers";
+                repo = "OpenRGBEffectsPlugin";
+                tag = "release_${version}";
+                hash = "sha256-GLrwjfGlerR2gLBI9wYJ6sVWudc47QSV3Aoz9j3/wb0=";
+                fetchSubmodules = true;
+              };
+            });
+            openrgb-plugin-hardwaresync = final.latest.openrgb-plugin-hardwaresync.overrideAttrs (_old: rec {
+              version = "1.0";
+              src = prev.fetchFromGitLab {
+                owner = "OpenRGBDevelopers";
+                repo = "OpenRGBHardwareSyncPlugin";
+                tag = "release_${version}";
+                hash = "sha256-aqcx3E3t7WEvOPtS7nfvn9jUURE5MhRcL6+HrkZIY6o=";
+                fetchSubmodules = true;
+              };
+            });
+          })
+        ];
+
         environment.systemPackages = with pkgs; [
           openrgb-with-all-plugins
         ];

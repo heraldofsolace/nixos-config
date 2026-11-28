@@ -1,4 +1,14 @@
-_: {
+{ self, ... }:
+{
+  # Bazecor 1.13 ahead of the pinned nixpkgs (1.8.3), see packages/bazecor. An overlay, so both the home package
+  # below and `services.udev.packages = [ pkgs.bazecor ]` in andromeda's hardware configuration pick it up. Contributed
+  # through the `nixpkgsOverlays` quirk (a function returning the list), as hyprland.nix does.
+  blazar.keyboard.nixpkgsOverlays = _: [
+    (final: _prev: {
+      bazecor = self.packages.${final.stdenv.hostPlatform.system}.bazecor;
+    })
+  ];
+
   blazar.keyboard.homeManager =
     {
       pkgs,

@@ -131,7 +131,6 @@
       environment.systemPackages = [
         pkgs.mangohud
         pkgs.steamcmd
-        pkgs.lact
       ];
       programs.gamemode.enable = true;
       hardware.graphics = {
@@ -153,8 +152,27 @@
         ];
       };
 
-      systemd.packages = with pkgs; [ lact ];
-      systemd.services.lactd.wantedBy = [ "multi-user.target" ];
+      # RX 6900 XT (Navi 21, 1002:73BF-1043:04FA) hit 110-111 C junction
+      # (crit 110) at its stock 272 W cap even with the fan at its ceiling
+      # (~2950 rpm); 10-minute glmark2 + stress-ng runs showed clock dips to
+      # 1484 MHz. 231 W - the driver's minimum cap - holds junction at 91 C
+      # for ~5% lower clock (2190 vs 2300 MHz). Settings are keyed by GPU id,
+      # so hosts with another GPU ignore them.
+      services.lact = {
+        enable = true;
+        settings = {
+          version = 5;
+          daemon = {
+            log_level = "info";
+            admin_group = "wheel";
+            disable_clocks_cleanup = false;
+          };
+          apply_settings_timer = 5;
+          gpus."1002:73BF-1043:04FA-0000:0d:00.0".power_cap = 231.0;
+          current_profile = null;
+          auto_switch_profiles = false;
+        };
+      };
     };
 
   # GPU overdrive/overclocking is only safe on hosts with a proper

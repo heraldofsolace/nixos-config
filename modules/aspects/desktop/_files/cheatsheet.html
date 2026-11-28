@@ -307,7 +307,7 @@
 
 <!-- ============ HYPRLAND ============ -->
 <details class="category" id="hyprland" open>
-  <summary>Hyprland <span class="note">mod = SUPER</span><span class="count">38 binds</span></summary>
+  <summary>Hyprland <span class="note">mod = SUPER</span><span class="count">47 binds</span></summary>
   <div class="category-body">
 
     <h3 class="group">Focus &amp; layout <span style="text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400">(thumb-down: s/t/m/n)</span></h3>
@@ -355,6 +355,19 @@
       <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>ALT</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>C</kbd></span><span class="desc">open clipboard URL in mpv</span></div>
     </div>
 
+    <h3 class="group">Noctalia toggles &amp; keyboard tools</h3>
+    <div class="grid">
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>C</kbd></span><span class="desc">caffeine (idle inhibitor) toggle</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>X</kbd></span><span class="desc">pick a colour from the screen (hex to clipboard)</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>A</kbd></span><span class="desc">annotate: draw over the screen</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>I</kbd> / <kbd>Mic mute</kbd></span><span class="desc">microphone mute toggle</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>L</kbd></span><span class="desc">night light toggle</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>D</kbd></span><span class="desc">dock toggle</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>K</kbd></span><span class="desc">cycle keyboard layout</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd></span><span class="desc">wl-kbptr: move the pointer by keyboard (grid, then click)</span></div>
+      <div class="entry"><span class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>R</kbd></span><span class="desc">resize mode: <kbd>S</kbd>/<kbd>T</kbd> width, <kbd>M</kbd>/<kbd>N</kbd> height (repeating), <kbd>Esc</kbd>/<kbd>↵</kbd> leaves</span></div>
+    </div>
+
     <h3 class="group">Screenshot &amp; system</h3>
     <div class="grid">
       <div class="entry"><span class="keys"><kbd>PrtSc</kbd></span><span class="desc">screenshot area</span></div>
@@ -378,7 +391,7 @@
 
 <!-- ============ FISH ============ -->
 <details class="category" id="fish" open>
-  <summary>Fish shell <span class="count">24 aliases</span></summary>
+  <summary>Fish shell <span class="count">29 aliases</span></summary>
   <div class="category-body">
     <p class="category-intro">Vi key bindings are enabled. <code>bash</code> itself defines zero aliases — it only auto-execs into tmux then hands off to fish.</p>
 
@@ -413,13 +426,22 @@
     </div>
 
     <h3 class="group">Functions</h3>
+    <h3 class="group">television pickers</h3>
+    <div class="alias-table">
+      <div class="alias-row"><span class="alias-key">tvb</span><span class="alias-val">tv git-branch</span></div>
+      <div class="alias-row"><span class="alias-key">tvl</span><span class="alias-val">tv git-log</span></div>
+      <div class="alias-row"><span class="alias-key">tvj</span><span class="alias-val">tv jj-log</span></div>
+      <div class="alias-row"><span class="alias-key">tvr</span><span class="alias-val">tv git-repos (jump to a repo)</span></div>
+      <div class="alias-row"><span class="alias-key">tvd</span><span class="alias-val">tv dirs</span></div>
+    </div>
+
     <p class="category-intro"><code>update-system</code> (flake update + nh os/home switch + television/tealdeer updates) · <code>home-manager-news</code> · <code>list-desktop-files</code> · <code>fzf-open-edit</code></p>
   </div>
 </details>
 
 <!-- ============ TMUX ============ -->
 <details class="category" id="tmux" open>
-  <summary>Tmux <span class="note">prefix = C-b (C-a also works)</span><span class="count">27 binds</span></summary>
+  <summary>Tmux <span class="note">prefix = C-b (C-a also works)</span><span class="count">28 binds</span></summary>
   <div class="category-body">
     <p class="category-intro">Base config is oh-my-tmux, overridden locally only for pane navigation below.</p>
 
@@ -438,6 +460,7 @@
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>⇧Tab</kbd></span><span class="desc">switch to last session</span></div>
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>e</kbd></span><span class="desc">edit local config, reload on save</span></div>
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>r</kbd></span><span class="desc">reload config</span></div>
+      <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>G</kbd></span><span class="desc">gh-dash popup (PRs, review requests, dependency PRs, issues)</span></div>
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>C-h</kbd>/<kbd>C-l</kbd></span><span class="desc">previous/next window</span></div>
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>C-⇧h</kbd>/<kbd>C-⇧l</kbd></span><span class="desc">swap window with prev/next</span></div>
       <div class="entry"><span class="keys"><kbd>prefix</kbd><span class="plus">+</span><kbd>Tab</kbd></span><span class="desc">last active window</span></div>

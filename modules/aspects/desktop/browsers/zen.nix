@@ -13,7 +13,6 @@
     programs.zen-browser.profiles.default.extensions.packages =
       with pkgs.nur.repos.rycee.firefox-addons; [
         addy_io
-        buster-captcha-solver
         consent-o-matic
         darkreader
         decentraleyes
@@ -22,12 +21,10 @@
         grammarly
         multi-account-containers
         onepassword-password-manager
-        peertubeify
         plasma-integration
         sourcegraph
         sponsorblock
         ublock-origin
-        umatrix
         # enhancer-for-youtube
         firenvim
         furiganaize

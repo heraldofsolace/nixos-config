@@ -96,7 +96,7 @@ lalt lsft  lctrl                          ralt rsft rctrl
     adq (macro sldr q)
 )
 
-(defchords adkeys 100
+(defchords adkeys 50
     ;; uy -> Qu
     (u ) u
     (  y) y

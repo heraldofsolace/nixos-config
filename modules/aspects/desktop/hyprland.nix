@@ -510,6 +510,8 @@ in
           join
           playerctl
           brightnessctl
+          # Mouse from the keyboard (SUPER + K in hyprland.lua)
+          wl-kbptr
           wireplumber
           awww
           awww-schedule

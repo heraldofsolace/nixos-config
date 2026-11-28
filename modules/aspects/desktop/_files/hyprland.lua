@@ -284,6 +284,39 @@ hl.bind("CTRL + ALT + s", layout_bind({
     scrolling = hl.dsp.layout("colresize -conf")
 }))
 
+-- Resize mode: SUPER + R, then the thumb-down keys (s/t width, m/n height); Escape or Return leaves it.
+hl.bind(mod .. " + R", hl.dsp.submap("resize"))
+hl.define_submap("resize", function()
+    hl.bind("s", layout_bind({
+        master = hl.dsp.layout("mfact -0.05"),
+        scrolling = hl.dsp.layout("colresize -conf")
+    }), {
+        repeating = true
+    })
+    hl.bind("t", layout_bind({
+        master = hl.dsp.layout("mfact +0.05"),
+        scrolling = hl.dsp.layout("colresize +conf")
+    }), {
+        repeating = true
+    })
+    hl.bind("m", hl.dsp.window.resize({
+        x = 0,
+        y = -40,
+        relative = true
+    }), {
+        repeating = true
+    })
+    hl.bind("n", hl.dsp.window.resize({
+        x = 0,
+        y = 40,
+        relative = true
+    }), {
+        repeating = true
+    })
+    hl.bind("escape", hl.dsp.submap("reset"))
+    hl.bind("Return", hl.dsp.submap("reset"))
+end)
+
 -- Swap
 hl.bind("SUPER + SHIFT + s", layout_bind({
     master = hl.dsp.layout("swapwithmaster"),
@@ -388,6 +421,19 @@ hl.bind(mod .. " + ALT + R", hl.dsp.exec_cmd(nix.pkgs.phone .. " ring"))
 hl.bind(mod .. " + X", hl.dsp.exec_cmd("noctalia msg panel-toggle notification"))
 hl.bind(mod .. " + escape", hl.dsp.exec_cmd("noctalia msg session lock"))
 hl.bind(mod .. " + SHIFT + escape", hl.dsp.exec_cmd("noctalia msg panel-toggle session"))
+-- Noctalia toggles and tools
+hl.bind(mod .. " + SHIFT + c", hl.dsp.exec_cmd("noctalia msg caffeine-toggle"))
+hl.bind(mod .. " + SHIFT + x", hl.dsp.exec_cmd("noctalia msg color-pick"))
+hl.bind(mod .. " + SHIFT + a", hl.dsp.exec_cmd("noctalia msg annotate"))
+hl.bind(mod .. " + SHIFT + i", hl.dsp.exec_cmd("noctalia msg mic-mute"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("noctalia msg mic-mute"), {
+    locked = true
+})
+hl.bind(mod .. " + SHIFT + l", hl.dsp.exec_cmd("noctalia msg nightlight-toggle"))
+hl.bind(mod .. " + SHIFT + d", hl.dsp.exec_cmd("noctalia msg dock-toggle"))
+hl.bind(mod .. " + SHIFT + k", hl.dsp.exec_cmd("noctalia msg keyboard-layout-cycle"))
+-- Mouse from the keyboard: a grid overlay that narrows down to a click target
+hl.bind(mod .. " + K", hl.dsp.exec_cmd("wl-kbptr"))
 hl.bind(mod .. " + z", hl.dsp.workspace.toggle_special("term"))
 hl.bind(mod .. " + j", hl.dsp.workspace.toggle_special("file"))
 hl.bind(mod .. " + c", hl.dsp.workspace.toggle_special("cheatsheet"))
@@ -944,7 +990,11 @@ hl.config({
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         force_default_wallpaper = 0,
-        vrr = 2
+        vrr = 2,
+        -- A GUI app started from a terminal takes the terminal's place and gives it back on exit, so a `zathura x.pdf`
+        -- or `nautilus .` does not pile up another tile. Classes of the terminals in use.
+        enable_swallow = true,
+        swallow_regex = "^(org.wezfurlong.wezterm|kitty|waveterm)$"
     },
     xwayland = {
         force_zero_scaling = true
@@ -967,6 +1017,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(nix.pkgs.CopyQ .. " --start-server")
     hl.exec_cmd("bash -c \"wl-paste --watch cliphist store &\"")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Input method (Japanese, Bengali). The XDG autostart entry never runs here: nothing in this session reaches
+    -- xdg-desktop-autostart.target.
+    hl.exec_cmd("fcitx5 -d")
     hl.exec_cmd("noctalia")
     hl.exec_cmd("phone-deck --port 4567")
     workspaces_set()

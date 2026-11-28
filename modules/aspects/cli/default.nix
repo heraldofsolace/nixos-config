@@ -31,6 +31,15 @@
     # atuin
   ];
 
+  # television pickers (`tv <channel>`); the jj-log channel is defined in jujutsu.nix.
+  blazar.console.aliases = {
+    tvb = "tv git-branch";
+    tvl = "tv git-log";
+    tvj = "tv jj-log";
+    tvr = "tv git-repos";
+    tvd = "tv dirs";
+  };
+
   blazar.console.homeManager =
     {
       pkgs,
@@ -111,6 +120,8 @@
           serpl
           srgn
           scc
+          hyperfine # benchmark a command
+          watchexec # re-run a command when files change
 
           ## Python.
           python3

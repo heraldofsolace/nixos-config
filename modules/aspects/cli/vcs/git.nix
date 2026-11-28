@@ -280,6 +280,25 @@
               title = "My Pull Requests";
               filters = "is:open author:@me sort:updated-desc";
             }
+            {
+              title = "Needs My Review";
+              filters = "is:open review-requested:@me sort:updated-desc";
+            }
+            {
+              # The weekly update-flake-lock PR (.github/workflows/update-flake-lock.yml).
+              title = "Dependency updates";
+              filters = "is:open label:dependencies sort:updated-desc";
+            }
+          ];
+          issuesSections = [
+            {
+              title = "Assigned to Me";
+              filters = "is:open assignee:@me sort:updated-desc";
+            }
+            {
+              title = "Created by Me";
+              filters = "is:open author:@me sort:updated-desc";
+            }
           ];
         };
       };

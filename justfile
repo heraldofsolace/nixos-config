@@ -162,3 +162,9 @@ clean:
       rm -rf -- "$dir"
     fi
   done
+
+# Film the desktop walkthrough in tapes/rice-demo.sh (windows, layout changes, walker wallpapers) into ~/Videos.
+# Hands off the keyboard and mouse while it runs, about two minutes.
+alias rd := rice-demo
+rice-demo *ARGS:
+  tapes/rice-demo.sh {{ARGS}}

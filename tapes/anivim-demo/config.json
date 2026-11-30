@@ -1,0 +1,9 @@
+{
+  "name": "anivim-demo",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "make all",
+    "test": "make check"
+  },
+  "keywords": ["editor", "neovim", "nix"]
+}

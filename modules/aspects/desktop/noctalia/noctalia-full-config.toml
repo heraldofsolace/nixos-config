@@ -24,22 +24,23 @@ tint_intensity = 0.30000001192092896
 order = ["default"]
 
 [bar.default]
-auto_hide = false
+auto_hide = true
 auto_hide_delay_ms = 0
 auto_hide_reserve_space = false
 background_opacity = 1.0
 border = "outline_variant"
-border_width = 0.0
+border_width = 1.0
 capsule = true
 capsule_border_width = 1.0
 capsule_fill = "surface_container"
 capsule_group = []
 capsule_opacity = 1.0
 capsule_padding = 6.0
+capsule_radius = 0.0
 capsule_thickness = 0.7599999904632568
 center = ["clock"]
-compositor_blur = true
-concave_edge_corners = true
+compositor_blur = false
+concave_edge_corners = false
 contact_shadow = false
 enabled = true
 end = [
@@ -60,46 +61,47 @@ font_weight = 500
 hover_highlight = true
 layer = "top"
 margin_edge = 0
-margin_ends = 100
+margin_ends = 0
 margin_opposite_edge = 0
-padding = 14
+padding = 16
 panel_overlap = 1
-position = "top"
-radius = 12
-radius_bottom_left = 12
-radius_bottom_right = 12
-radius_top_left = 12
-radius_top_right = 12
-reserve_space = true
+position = "left"
+radius = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+radius_top_left = 0
+radius_top_right = 0
+reserve_space = false
 scale = 1.0
-shadow = true
+shadow = false
 show_on_workspace_switch = true
 show_tooltip = true
 smart_auto_hide = false
 start = ["launcher", "wallpaper", "workspaces"]
-thickness = 34
-widget_spacing = 6
+thickness = 48
+widget_spacing = 10
 
 [bar.default.dead_zone]
 click_through = false
 
 [bar.default.monitor.DP-3]
-auto_hide = false
+auto_hide = true
 auto_hide_delay_ms = 0
 auto_hide_reserve_space = false
 background_opacity = 1.0
 border = "outline_variant"
-border_width = 0.0
+border_width = 1.0
 capsule = false
 capsule_border_width = 1.0
 capsule_fill = "surface_container"
 capsule_group = []
 capsule_opacity = 1.0
 capsule_padding = 6.0
+capsule_radius = 0.0
 capsule_thickness = 0.7599999904632568
 center = ["clock", "weather"]
-compositor_blur = true
-concave_edge_corners = true
+compositor_blur = false
+concave_edge_corners = false
 contact_shadow = false
 enabled = true
 end = [
@@ -122,44 +124,45 @@ margin_edge = 0
 margin_ends = 0
 margin_opposite_edge = 0
 match = "DP-3"
-padding = 14
+padding = 16
 panel_overlap = 1
-position = "bottom"
-radius = 12
-radius_bottom_left = 12
-radius_bottom_right = 12
-radius_top_left = 12
-radius_top_right = 12
-reserve_space = true
+position = "left"
+radius = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+radius_top_left = 0
+radius_top_right = 0
+reserve_space = false
 scale = 1.0
-shadow = true
+shadow = false
 show_on_workspace_switch = true
 show_tooltip = true
 smart_auto_hide = false
 start = ["launcher", "workspaces"]
-thickness = 34
-widget_spacing = 6
+thickness = 48
+widget_spacing = 10
 
 [bar.default.monitor.DP-3.dead_zone]
 click_through = false
 
 [bar.default.monitor.HDMI-A-1]
-auto_hide = false
+auto_hide = true
 auto_hide_delay_ms = 0
 auto_hide_reserve_space = false
 background_opacity = 1.0
 border = "outline_variant"
-border_width = 0.0
+border_width = 1.0
 capsule = false
 capsule_border_width = 1.0
 capsule_fill = "surface_container"
 capsule_group = []
 capsule_opacity = 1.0
 capsule_padding = 6.0
+capsule_radius = 0.0
 capsule_thickness = 0.7599999904632568
 center = ["clock", "weather", "audio_visualizer", "media"]
-compositor_blur = true
-concave_edge_corners = true
+compositor_blur = false
+concave_edge_corners = false
 contact_shadow = true
 enabled = true
 end = [
@@ -179,23 +182,23 @@ margin_edge = 0
 margin_ends = 0
 margin_opposite_edge = 0
 match = "HDMI-A-1"
-padding = 14
+padding = 16
 panel_overlap = 1
-position = "bottom"
-radius = 12
-radius_bottom_left = 12
-radius_bottom_right = 12
-radius_top_left = 12
-radius_top_right = 12
-reserve_space = true
+position = "left"
+radius = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+radius_top_left = 0
+radius_top_right = 0
+reserve_space = false
 scale = 1.0
-shadow = true
+shadow = false
 show_on_workspace_switch = true
 show_tooltip = true
 smart_auto_hide = false
 start = ["launcher", "workspaces", "omp-launcher", "status_2"]
-thickness = 34
-widget_spacing = 6
+thickness = 48
+widget_spacing = 10
 
 [bar.default.monitor.HDMI-A-1.dead_zone]
 click_through = false
@@ -336,7 +339,7 @@ active_opacity = 1.0
 active_scale = 1.0
 auto_hide = true
 auto_hide_reveal_delay_ms = 250
-background_opacity = 0.5
+background_opacity = 1.0
 border = "outline_variant"
 border_width = 0.0
 colorize_icons = false
@@ -772,7 +775,7 @@ temperature_day = 6500
 temperature_night = 4000
 
 [notification]
-background_opacity = 0.5
+background_opacity = 1.0
 border = true
 border_color = "outline_variant"
 border_width = 1.0
@@ -797,7 +800,7 @@ show_progress_bar = true
 width = 360
 
 [osd]
-background_opacity = 0.5
+background_opacity = 1.0
 border = true
 border_color = "outline_variant"
 border_width = 1.0
@@ -835,6 +838,18 @@ wifi = true
 flake_dir = "/home/aniket/my-nix"
 nixos_configuration = "andromeda"
 
+[plugin_settings."styrish/modernclock"]
+date_font_color = "#e4ddd0"
+date_font_size = 15
+date_letter_spacing = 3
+day_font_color = "#e4ddd0"
+day_font_path = ""
+day_font_size = 110
+day_letter_spacing = 0
+time_font_color = "#e4ddd0"
+time_font_size = 15
+time_letter_spacing = 3
+
 [plugins]
 auto_update = "all"
 enabled = [
@@ -869,11 +884,11 @@ clipboard_enabled = true
 clipboard_history_max_entries = 100
 clipboard_image_action_command = "satty -f -"
 clipboard_keep_from_closed_apps = true
-corner_radius_scale = 1.0
+corner_radius_scale = 0.0
 date_format = "%A, %x"
 disable_mipmaps = false
 external_ip_enabled = false
-font_family = "Iosevka Sans"
+font_family = "Montserrat"
 input_borders = true
 launch_apps_as_systemd_services = false
 launch_apps_custom_command = ""
@@ -884,7 +899,7 @@ password_style = "random"
 polkit_agent = false
 polkit_colorize_icons = false
 popup_borders = true
-popup_shadows = true
+popup_shadows = false
 readline_shortcuts = false
 screen_time_colorize_icons = false
 screen_time_enabled = true
@@ -903,7 +918,7 @@ umbriel_overview_type_to_launch_enabled = false
 
 [shell.animation]
 enabled = true
-speed = 1.0
+speed = 1.25
 
 [shell.greeter_sync]
 auto_sync = true
@@ -964,8 +979,8 @@ polkit_placement = "floating"
 polkit_position = "center"
 session_placement = "attached"
 session_position = "auto"
-shadow = true
-transparency_mode = "soft"
+shadow = false
+transparency_mode = "solid"
 wallpaper_placement = "attached"
 wallpaper_position = "auto"
 wallpaper_show_names = true
@@ -976,7 +991,7 @@ mic_filter_regex = ""
 screen_filter_regex = ""
 
 [shell.screen_corners]
-enabled = true
+enabled = false
 size = 34
 
 [shell.screenshot]

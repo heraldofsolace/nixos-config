@@ -194,6 +194,66 @@ local function workspaces_set()
     end
 end
 
+-- HDR toggle (x-shell's hdr.lua): the monitors stay in their configured SDR colour mode, and this moves one into HDR
+-- for a video or a game until it is toggled back or the config reloads. A monitor rule replaces the whole rule, so
+-- the live geometry is restated next to the colour mode. SUPER+ALT+H toggles the focused monitor; from a shell,
+-- `hyprctl eval '_G.HDR.toggle("HDMI-A-1")'`.
+local HDR = { base = {} }
+
+local function hdr_monitor(name)
+    if not name then
+        return hl.get_active_monitor()
+    end
+    for _, m in ipairs(hl.get_monitors()) do
+        if m.name == name then
+            return m
+        end
+    end
+end
+
+local function hdr_apply(m, cm)
+    hl.monitor({
+        output = m.name,
+        mode = string.format("%dx%d@%.3f", m.width, m.height, m.refresh_rate),
+        position = string.format("%dx%d", m.x, m.y),
+        scale = tostring(m.scale),
+        transform = m.transform,
+        cm = cm
+    })
+end
+
+function HDR.set(name, on)
+    local m = hdr_monitor(name)
+    if not m then
+        return
+    end
+    if not m.hardware_details.hdr then
+        hl.exec_cmd(string.format("notify-send -a HDR HDR '%s does not support HDR'", m.name))
+        return
+    end
+    local is_hdr = m.cm == "hdr" or m.cm == "hdredid"
+    if is_hdr == on then
+        return
+    end
+    if on then
+        HDR.base[m.name] = m.cm
+        hdr_apply(m, "hdr")
+    else
+        hdr_apply(m, HDR.base[m.name] or "srgb")
+        HDR.base[m.name] = nil
+    end
+    hl.exec_cmd(string.format("noctalia msg osd-show sun 'HDR %s · %s'", on and "on" or "off", m.name))
+end
+
+function HDR.toggle(name)
+    local m = hdr_monitor(name)
+    if m then
+        HDR.set(m.name, not (m.cm == "hdr" or m.cm == "hdredid"))
+    end
+end
+
+_G.HDR = HDR
+
 -- Bindings
 
 local function layout_bind(bind_table)
@@ -434,6 +494,10 @@ hl.bind(mod .. " + SHIFT + d", hl.dsp.exec_cmd("noctalia msg dock-toggle"))
 hl.bind(mod .. " + SHIFT + k", hl.dsp.exec_cmd("noctalia msg keyboard-layout-cycle"))
 -- Pinned Ryoku palette <-> palette from the wallpaper on screen
 hl.bind(mod .. " + SHIFT + w", hl.dsp.exec_cmd("palette-toggle"))
+-- Focused monitor into / out of HDR
+hl.bind(mod .. " + ALT + H", function()
+    HDR.toggle()
+end)
 -- Do Not Disturb + caffeine together
 hl.bind(mod .. " + SHIFT + f", hl.dsp.exec_cmd("focus-mode"))
 -- Append a line to today's Obsidian daily note
@@ -533,6 +597,15 @@ hl.layer_rule({
         namespace = "quickshell:notification"
     },
     no_screen_share = true
+})
+
+-- Noctalia animates its own surfaces (the bar slides from its edge, panels and notifications ease in); the layersIn/
+-- layersOut slide above would stack a second, top-down animation over each.
+hl.layer_rule({
+    match = {
+        namespace = "^noctalia-.*"
+    },
+    no_anim = true
 })
 
 hl.layer_rule({
@@ -947,8 +1020,10 @@ hl.window_rule({
 
 hl.config({
     decoration = {
-        rounding = 8,
-        -- No borders or gaps, so the dimmed inactive tiles are the focus cue.
+        -- Square and flat like the shell (x-shell's look): no rounding, no shadow, a 1px bone outline on the focused
+        -- window. Borders and gaps drop to 0 on a workspace with a single window (see "Smart gaps" above). The
+        -- unfocused tiles are dimmed on top of the outline.
+        rounding = 0,
         dim_inactive = true,
         dim_strength = 0.12,
         active_opacity = 0.98,
@@ -966,7 +1041,7 @@ hl.config({
             popups_ignorealpha = 0.6
         },
         shadow = {
-            enabled = true,
+            enabled = false,
             offset = "0, 5",
             range = 45,
             render_power = 2,
@@ -978,12 +1053,12 @@ hl.config({
         no_update_news = true
     },
     general = {
-        gaps_in = 16,
-        gaps_out = 16,
-        border_size = 4,
+        gaps_in = 6,
+        gaps_out = 6,
+        border_size = 1,
         resize_on_border = true,
         col = {
-            active_border = nix.vars.base08,
+            active_border = nix.vars.base05,
             inactive_border = nix.vars.base02
         }
     },

@@ -29,11 +29,11 @@
         # greeter.toml is a read-only symlink managed here; appearance Sync
         # writes sync.toml alongside it and never touches this file.
         settings = {
-          # Soften and darken the synced wallpaper with the lock screen's blur and tint (0.5 / 0.3), so login and lock read as one thing.
+          # Soften and darken the synced wallpaper with the lock screen's blur and tint (lockscreen.blur_intensity / tint_intensity in noctalia-full-config.toml), so login and lock read as one thing.
           # Blur and tint apply on top of whatever wallpaper Sync installs; they never replace it.
           appearance.wallpaper = {
-            blur = 0.5;
-            tint = 0.3;
+            blur = 1.0;
+            tint = 0.4;
           };
           # Same accent Bibata that home.pointerCursor uses on the desktop.
           cursor = {

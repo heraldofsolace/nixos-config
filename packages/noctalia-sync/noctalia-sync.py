@@ -22,15 +22,11 @@ import tomli_w
 
 DEFAULT_FILE = "modules/aspects/desktop/noctalia/noctalia-full-config.toml"
 
-# Set from Stylix in noctalia-v5.nix (lib.recursiveUpdate) and overridden there
-# at build time. The repo file keeps whatever it already says for them, so the
-# live Stylix-derived value never leaks into it.
+# Set in noctalia-v5.nix (lib.recursiveUpdate) and overridden there at build time (the mode from Stylix, the font file
+# from the store). The repo file keeps whatever it already says for them, so the live value never leaks into it.
 STYLIX_OWNED = (
     "theme.mode",
-    "dock.background_opacity",
-    "notification.background_opacity",
-    "osd.background_opacity",
-    "shell.font_family",
+    "plugin_settings.styrish/modernclock.day_font_path",
 )
 
 # Flipped at runtime by `palette-toggle` (SUPER+SHIFT+W) through the state file; the repo keeps the pinned palette,

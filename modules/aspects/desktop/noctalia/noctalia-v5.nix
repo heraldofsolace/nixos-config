@@ -3,14 +3,18 @@
     url = "github:noctalia-dev/noctalia/cachix";
   };
 
-  blazar.noctalia-v5.nixos = {
-    nix.settings = {
-      extra-substituters = [ "https://noctalia.cachix.org" ];
-      extra-trusted-public-keys = [
-        "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-      ];
+  blazar.noctalia-v5.nixos =
+    { pkgs, ... }:
+    {
+      # The shell font (shell.font_family in noctalia-full-config.toml) and the desktop clock.
+      fonts.packages = [ pkgs.montserrat ];
+      nix.settings = {
+        extra-substituters = [ "https://noctalia.cachix.org" ];
+        extra-trusted-public-keys = [
+          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+        ];
+      };
     };
-  };
   blazar.noctalia-v5.homeManager =
     {
       pkgs,
@@ -44,10 +48,10 @@
             lib.recursiveUpdate (builtins.fromTOML (builtins.readFile ./noctalia-full-config.toml))
               {
                 theme.mode = config.stylix.polarity;
-                dock.background_opacity = config.stylix.opacity.desktop;
-                notification.background_opacity = config.stylix.opacity.popups;
-                osd.background_opacity = config.stylix.opacity.popups;
-                shell.font_family = config.stylix.fonts.sansSerif.name;
+                # The file is Montserrat's ExtraLight cut for the desktop clock, in the store; the repo file keeps it
+                # empty because the path changes with every Montserrat update.
+                plugin_settings."styrish/modernclock".day_font_path =
+                  "${pkgs.montserrat}/share/fonts/otf/Montserrat-ExtraLight.otf";
               };
         in
         {

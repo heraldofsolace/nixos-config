@@ -130,9 +130,10 @@ Type() {
 
 stable_ids() { clients | jq -r '.[].stableId' | sort; }
 
-# Spawn CMD... and wait for its window, which lands on the focused workspace. Remembers its stable id.
+# Spawn CMD... and wait for its window, which lands on the focused workspace (or a pinned one, see below). Remembers its
+# stable id.
 Spawn() {
-  local before id="" i
+  local before id="" i addr
   before=$(stable_ids)
   "$@" >/dev/null 2>&1 &
   for i in $(seq 1 100); do
@@ -141,6 +142,9 @@ Spawn() {
     [ -n "$id" ] && break
   done
   if [ -n "$id" ]; then
+    # hyprland.lua pins some apps (browsers, chat, ...) to their own workspaces; bring the window to the demo one.
+    addr=$(clients | jq -r --arg id "$id" '.[] | select((.stableId | tostring) == $id) | .address')
+    Hl "hl.dsp.window.move({ workspace = \"$WS\", follow = false, window = \"address:$addr\" })"
     WIN_IDS+=("$id")
     WIN_PIDS+=("$(clients | jq -r --arg id "$id" '.[] | select((.stableId | tostring) == $id) | .pid')")
   else

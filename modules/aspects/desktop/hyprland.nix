@@ -504,6 +504,10 @@ in
           uptime-nixos
           hass-report-status
           palette-toggle
+          focus-mode
+          obsidian-capture
+          # notify-send for scripts and the fish `done` plugin; inside tmux the plugin has no terminal escape to use
+          libnotify
           show-keybindings
           snapshot
           hyprland-gamemode

@@ -434,6 +434,10 @@ hl.bind(mod .. " + SHIFT + d", hl.dsp.exec_cmd("noctalia msg dock-toggle"))
 hl.bind(mod .. " + SHIFT + k", hl.dsp.exec_cmd("noctalia msg keyboard-layout-cycle"))
 -- Pinned Ryoku palette <-> palette from the wallpaper on screen
 hl.bind(mod .. " + SHIFT + w", hl.dsp.exec_cmd("palette-toggle"))
+-- Do Not Disturb + caffeine together
+hl.bind(mod .. " + SHIFT + f", hl.dsp.exec_cmd("focus-mode"))
+-- Append a line to today's Obsidian daily note
+hl.bind(mod .. " + O", hl.dsp.exec_cmd("obsidian-capture"))
 -- Mouse from the keyboard: a grid overlay that narrows down to a click target
 hl.bind(mod .. " + K", hl.dsp.exec_cmd("wl-kbptr"))
 hl.bind(mod .. " + z", hl.dsp.workspace.toggle_special("term"))
@@ -571,10 +575,11 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    -- Firefox has no --class flag, so match on the page title instead
-    -- (set in modules/aspects/desktop/_files/cheatsheet.html's <title>).
+    -- The kiosk Firefox is started with `--name cheatsheet` (special:cheatsheet's on_created_empty below), which sets
+    -- its app id. The page title is not set yet when the window opens, so it cannot be matched here, and the class
+    -- keeps this window out of the browser pin in `pins`.
     match = {
-        title = "Aniket's Cheatsheet"
+        class = "^cheatsheet$"
     },
     float = true,
     stay_focused = true,
@@ -846,7 +851,7 @@ hl.workspace_rule({
 
 hl.workspace_rule({
     workspace = "special:cheatsheet",
-    on_created_empty = "firefox --kiosk --profile /home/aniket/.local/share/cheatsheet-ff-profile file:///home/aniket/.local/share/cheatsheet/index.html"
+    on_created_empty = "firefox --name cheatsheet --kiosk --profile /home/aniket/.local/share/cheatsheet-ff-profile file:///home/aniket/.local/share/cheatsheet/index.html"
 })
 
 -- Polymath autostarts via its systemd user service, not on_created_empty;
@@ -857,6 +862,27 @@ hl.window_rule({
     },
     workspace = "special:polymath silent"
 })
+
+-- Where new windows open. Workspaces 1-9 live on DP-3 and 10-18 on HDMI-A-1 (monitor_set), and terminals are left
+-- alone so they open where you are. "silent" keeps the focus where it was; only windows created after this rule loads
+-- are moved. Edit the table to change the layout.
+local pins = {
+    -- HDMI-A-1: editor, browsers, notes
+    { ws = 10, class = "^(code|Code|VSCodium|codium)$" },
+    { ws = 11, class = "^(firefox|zen|zen-.+|Brave-browser(-beta|-dev)?)$" },
+    { ws = 12, class = "^([Oo]bsidian)$" },
+    -- DP-3: chat and media next to the terminal on 1
+    { ws = 2, class = "^([Vv]esktop|[Dd]iscord|zoom|[Zz]oom.*)$" },
+    { ws = 3, class = "^(mpv)$" }
+}
+for _, pin in ipairs(pins) do
+    hl.window_rule({
+        match = {
+            class = pin.class
+        },
+        workspace = pin.ws .. " silent"
+    })
+end
 
 hl.workspace_rule({
     workspace = "m[HDMI-A-1]",

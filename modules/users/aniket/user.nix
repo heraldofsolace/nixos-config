@@ -53,6 +53,7 @@
         ai
         hyprland
         utils.openrgb
+        utils.activitywatch
         utils.cryfs
         utils.securityCheck
         utils.vivoOfficeKit

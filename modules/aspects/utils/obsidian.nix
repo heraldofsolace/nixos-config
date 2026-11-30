@@ -165,6 +165,11 @@
             theme = "obsidian";
             useMarkdownLinks = true;
           };
+          # Where `obsidian-capture` (SUPER+O) writes; keep in step with packages/obsidian-capture.
+          "daily-notes.json" = {
+            folder = "Daily";
+            format = "YYYY-MM-DD";
+          };
           "appearance.json" = lib.optionalAttrs (stylixAppearance != null) stylixAppearance;
           "core-plugins.json" = lib.genAttrs allCorePlugins (_: true);
         }

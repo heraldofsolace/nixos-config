@@ -66,7 +66,7 @@ let
           pyright
           rust-analyzer
           typescript-language-server
-          lua51Packages.lua-lsp
+          lua-language-server
           clang
           clang-tools
           tree-sitter
@@ -187,8 +187,6 @@ let
           blink-cmp
           nvim-lspconfig
           dropbar-nvim
-          pkgs.nixCatsBuilds.guihua-lua
-          pkgs.nixCatsBuilds.navigator-lua
           pkgs.nixCatsBuilds.inlay-hints-nvim
         ];
         gitPlugins = with pkgs.vimPlugins; [

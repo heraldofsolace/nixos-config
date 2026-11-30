@@ -4,18 +4,17 @@ end
 
 return {
     "folke/zen-mode.nvim",
-    lazy = true,
     cmd = "ZenMode",
-    config = function()
-        require("zen-mode").setup {}
-        require('legendary').keymaps({
-            {
-                '<leader>ze',
-                ':ZenMode<cr>',
-                description = "Toggle Zen mode",
-                opts = {silent = true, noremap = true}
-            }
-        })
-    end
+    -- Declared here so the key exists before the plugin is loaded; a mapping
+    -- registered from `config` only appeared after the first `:ZenMode`.
+    keys = {
+        {
+            "<leader>ze",
+            "<cmd>ZenMode<cr>",
+            desc = "Toggle Zen mode",
+            silent = true
+        }
+    },
+    opts = {}
 }
 

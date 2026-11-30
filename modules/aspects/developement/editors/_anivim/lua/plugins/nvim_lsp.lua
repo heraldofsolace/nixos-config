@@ -30,16 +30,7 @@ return {
             {'j-hui/fidget.nvim', opts = {}},
 
             -- Additional lua configuration, makes nvim stuff amazing!
-            {'folke/neodev.nvim'}, {'folke/neoconf.nvim'}, {
-                'ray-x/navigator.lua',
-                dependencies = {
-                    {
-                        'ray-x/guihua.lua',
-                        build = require('nixCatsUtils').lazyAdd(
-                            'cd lua/fzy && make')
-                    }
-                }
-            }
+            {'folke/neodev.nvim'}, {'folke/neoconf.nvim'}
         },
         config = function()
             local lspconfig = require("lspconfig")
@@ -55,66 +46,75 @@ return {
             local servers = {
                 clangd = {},
                 gopls = {
-                    hints = {
-                        rangeVariableTypes = true,
-                        parameterNames = true,
-                        constantValues = true,
-                        assignVariableTypes = true,
-                        compositeLiteralFields = true,
-                        compositeLiteralTypes = true,
-                        functionTypeParameters = true
+                    settings = {
+                        gopls = {
+                            hints = {
+                                rangeVariableTypes = true,
+                                parameterNames = true,
+                                constantValues = true,
+                                assignVariableTypes = true,
+                                compositeLiteralFields = true,
+                                compositeLiteralTypes = true,
+                                functionTypeParameters = true
+                            }
+                        }
                     }
-
                 },
                 pyright = {},
                 rust_analyzer = {
-                    inlayHints = {
-                        bindingModeHints = {enable = false},
-                        chainingHints = {enable = true},
-                        closingBraceHints = {enable = true, minLines = 25},
-                        closureReturnTypeHints = {enable = "never"},
-                        lifetimeElisionHints = {
-                            enable = "never",
-                            useParameterNames = false
-                        },
-                        maxLength = 25,
-                        parameterHints = {enable = true},
-                        reborrowHints = {enable = "never"},
-                        renderColons = true,
-                        typeHints = {
-                            enable = true,
-                            hideClosureInitialization = false,
-                            hideNamedConstructor = false
+                    settings = {
+                        ['rust-analyzer'] = {
+                            inlayHints = {
+                                bindingModeHints = {enable = false},
+                                chainingHints = {enable = true},
+                                closingBraceHints = {enable = true, minLines = 25},
+                                closureReturnTypeHints = {enable = "never"},
+                                lifetimeElisionHints = {
+                                    enable = "never",
+                                    useParameterNames = false
+                                },
+                                maxLength = 25,
+                                parameterHints = {enable = true},
+                                reborrowHints = {enable = "never"},
+                                renderColons = true,
+                                typeHints = {
+                                    enable = true,
+                                    hideClosureInitialization = false,
+                                    hideNamedConstructor = false
+                                }
+                            }
                         }
                     }
                 },
-                tsserver = {
-
-                    typescript = {
-                        inlayHints = {
-                            includeInlayParameterNameHints = "all",
-                            includeInlayParameterNameHintsWhenArgumentMatchesName = true,
-                            includeInlayFunctionParameterTypeHints = true,
-                            includeInlayVariableTypeHints = true,
-                            includeInlayVariableTypeHintsWhenTypeMatchesName = true,
-                            includeInlayPropertyDeclarationTypeHints = true,
-                            includeInlayFunctionLikeReturnTypeHints = true,
-                            includeInlayEnumMemberValueHints = true
-                        }
-                    },
-                    javascript = {
-                        inlayHints = {
-                            includeInlayParameterNameHints = "all",
-                            includeInlayParameterNameHintsWhenArgumentMatchesName = true,
-                            includeInlayFunctionParameterTypeHints = true,
-                            includeInlayVariableTypeHints = true,
-                            includeInlayVariableTypeHintsWhenTypeMatchesName = true,
-                            includeInlayPropertyDeclarationTypeHints = true,
-                            includeInlayFunctionLikeReturnTypeHints = true,
-                            includeInlayEnumMemberValueHints = true
+                -- lspconfig renamed `tsserver` to `ts_ls`; the old name has no
+                -- `cmd`, so it never started.
+                ts_ls = {
+                    settings = {
+                        typescript = {
+                            inlayHints = {
+                                includeInlayParameterNameHints = "all",
+                                includeInlayParameterNameHintsWhenArgumentMatchesName = true,
+                                includeInlayFunctionParameterTypeHints = true,
+                                includeInlayVariableTypeHints = true,
+                                includeInlayVariableTypeHintsWhenTypeMatchesName = true,
+                                includeInlayPropertyDeclarationTypeHints = true,
+                                includeInlayFunctionLikeReturnTypeHints = true,
+                                includeInlayEnumMemberValueHints = true
+                            }
+                        },
+                        javascript = {
+                            inlayHints = {
+                                includeInlayParameterNameHints = "all",
+                                includeInlayParameterNameHintsWhenArgumentMatchesName = true,
+                                includeInlayFunctionParameterTypeHints = true,
+                                includeInlayVariableTypeHints = true,
+                                includeInlayVariableTypeHintsWhenTypeMatchesName = true,
+                                includeInlayPropertyDeclarationTypeHints = true,
+                                includeInlayFunctionLikeReturnTypeHints = true,
+                                includeInlayEnumMemberValueHints = true
+                            }
                         }
                     }
-
                 },
                 html = {filetypes = {'html', 'twig', 'hbs'}},
                 jsonls = {},
@@ -123,25 +123,35 @@ return {
                 solargraph = {},
                 tinymist = {},
                 lua_ls = {
-                    Lua = {
-                        formatters = {ignoreComments = true},
-                        signatureHelp = {enabled = true},
-                        diagnostics = {globals = {"nixCats"}},
-                        hint = {enable = true}
+                    settings = {
+                        Lua = {
+                            formatters = {ignoreComments = true},
+                            signatureHelp = {enabled = true},
+                            diagnostics = {globals = {"nixCats"}},
+                            hint = {enable = true},
+                            workspace = {checkThirdParty = true},
+                            telemetry = {enable = false}
+                        }
                     },
-                    workspace = {checkThirdParty = true},
-                    telemetry = {enabled = false},
                     filetypes = {'lua'}
                 }
             }
 
-            local function get_keys(t)
-                local keys = {}
-                for key, _ in pairs(t) do table.insert(keys, key) end
-                return keys
+            -- Neovim 0.11+ binds gra/gri/grn/grr/grt/grx by default. Those make
+            -- `gr` (references picker below) an ambiguous prefix that never fires
+            -- on its own, and they all duplicate the <leader> mappings here.
+            for _, lhs in ipairs({'gra', 'gri', 'grn', 'grr', 'grt', 'grx'}) do
+                pcall(vim.keymap.del, 'n', lhs)
             end
+            pcall(vim.keymap.del, 'x', 'gra')
 
-            local server_names = get_keys(servers)
+            -- Inline diagnostics. Neovim 0.11+ shows signs only by default; this
+            -- used to come from navigator.lua.
+            vim.diagnostic.config({
+                virtual_text = {prefix = '●', source = 'if_many'},
+                severity_sort = true,
+                float = {border = 'rounded'}
+            })
 
             --  This function gets run when an LSP attaches to a particular buffer.
             --    That is to say, every time a new file is opened that is associated with
@@ -179,7 +189,14 @@ return {
                             opts = {noremap = true}
                         }, {
                             '<leader>ws',
-                            function() lsp_pick {scope = 'workspace_symbol'} end,
+                            function()
+                                -- Servers such as pyright return nothing for an
+                                -- empty query, so ask for one first.
+                                vim.ui.input({prompt = 'Workspace symbol: '}, function(query)
+                                    if query == nil then return end
+                                    lsp_pick {scope = 'workspace_symbol', symbol_query = query}
+                                end)
+                            end,
                             description = "[W]orkspace [S]ymbols",
                             opts = {noremap = true}
                         }, {
@@ -250,7 +267,6 @@ return {
                     end
                 end,
             })
-            local capabilities = vim.lsp.protocol.make_client_capabilities()
 
             -- Setup neovim lua configuration
             require('neodev').setup()
@@ -261,18 +277,14 @@ return {
                 }
             })
 
-            require("navigator").setup({
-                lsp = {disable_lsp = server_names} -- disable pylsp setup from navigator
-            })
-
             --[[ ------------------------------------- ]]
             --[[ Handling mason is covered in the help ]]
             --[[ See :help nixCats.luaUtils.mason      ]]
             --[[ ------------------------------------- ]]
             if require('nixCatsUtils').isNixCats then
-                for server, config in pairs(servers) do
-                    config.capabilities = require('blink.cmp').get_lsp_capabilities(config.capabilities)
-                    vim.lsp.config(server, config)
+                for server, server_config in pairs(servers) do
+                    server_config.capabilities = require('blink.cmp').get_lsp_capabilities(server_config.capabilities)
+                    vim.lsp.config(server, server_config)
                     vim.lsp.enable(server)
                 end
             else
@@ -283,12 +295,9 @@ return {
 
                 mason_lspconfig.setup_handlers {
                     function(server_name)
-                        vim.lsp.config(server_name, 
-                            require('blink.cmp').get_lsp_capabilities({
-                                capabilities = config.capabilities,
-                                settings = servers[server_name],
-                                filetypes = (servers[server_name] or {}).filetypes
-                            }))
+                        local server_config = vim.deepcopy(servers[server_name] or {})
+                        server_config.capabilities = require('blink.cmp').get_lsp_capabilities(server_config.capabilities)
+                        vim.lsp.config(server_name, server_config)
                         vim.lsp.enable(server_name)
                     end
                 }

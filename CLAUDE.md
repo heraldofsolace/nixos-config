@@ -18,7 +18,7 @@ A personal NixOS configuration for three machines, built with the [Dendritic pat
 |---------|-------|-------------|
 | `just switch` | `just s` | Preflight, then rebuild and switch (current host); nh prints the closure diff first |
 | `just boot` | `just b` | Preflight, then rebuild and set boot entry |
-| `just preflight [HOST]` | `just pf` | No-build evaluation checks: the host evaluates to its own system derivation and `secrets/` is all sops ciphertext |
+| `just preflight [HOST]` | `just pf` | Evaluation checks: the host evaluates to its own system derivation, `secrets/` is all sops ciphertext, and on andromeda the declarative Noctalia settings validate against the pinned Noctalia |
 | `just review` | `just rv` | Preflight, then `nh os switch --ask`: show the closure diff and ask before activating |
 | `just cache-push [CACHE]` | — | Build every exported package and push it to Cachix (CI does this on push too) |
 | `just build` | `just bd` | Build without activating |
@@ -27,6 +27,10 @@ A personal NixOS configuration for three machines, built with the [Dendritic pat
 | `just check` | `just c` | `nix flake check` |
 | `just update` | — | Update all flake inputs |
 | `just generate` | `just g` | Regenerate generated files |
+| `just write-flake` | `just wf` | Mark new files under `modules/` and `packages/` intent-to-add (`git add -N`, flake evaluation only sees tracked files), then regenerate `flake.nix` |
+| `just noctalia-sync [--check]` | `just ns` | Fold changes made in Noctalia's Settings window and the defaults of newer settings into `noctalia-full-config.toml`, format and validate it; `--check` only reports drift |
+| `just clean` | `just cl` | Remove `result` symlinks and `worktrees/` directories git no longer registers |
+| `just rice-demo` | `just rd` | Film the desktop walkthrough in `tapes/rice-demo.sh` into `~/Videos` (hands off the keyboard for about two minutes) |
 | `just gate` | — | Format and require a clean Git tree |
 | `just gate-full` | — | `gate` plus a no-build flake check |
 | `just ci` | — | Reproduce CI against committed `HEAD` |
@@ -42,7 +46,12 @@ Enter the default dev shell with `nix develop`. Alongside nixd, nixfmt, statix, 
 
 `just ci` requires a clean, committed tree. It archives `HEAD` into a temporary directory, copies `ci/ci-runtime.nix` to `modules/ci-runtime.nix` there, and runs `nix flake check --no-build --accept-flake-config`. The injected `_module.args.CI` disables boot and bootloader configuration and swaps out packages whose builds embed deferred filtered source trees that `--no-build` can never realize: anivim's neovim Ruby provider (dropped), and the flake-built hyprland, walker, and omnix packages (replaced by their nixpkgs builds). Real systems keep the flake packages, and CI still evaluates all three hosts without building their system closures or modifying the checkout.
 
-GitHub Actions runs that same recipe on pushes and pull requests. After a successful push check, the `cachix-push` job builds every exported package and publishes it to the `heraldofsolace` Cachix cache, which is already configured as a flake substituter.
+`modules/flake/noctalia-check.nix` adds the `noctalia-config-valid` check: it runs the pinned Noctalia's `config validate` on `noctalia-full-config.toml` and fails on any deprecated or unknown setting (warnings about plugin-provided widget types are expected and ignored, the sandbox has no plugins). `just preflight` runs it on andromeda.
+
+GitHub Actions (`.github/workflows/`):
+
+- `test.yml` runs `just ci` on pushes and pull requests. After a successful push check, `cachix-push` builds every exported package and publishes it to the `heraldofsolace` Cachix cache, which is already configured as a flake substituter. `build-miranda` (pushes and pull requests) builds miranda's system for real, since `just ci` only evaluates, and pushes the result to Cachix so comin on miranda fetches instead of rebuilding.
+- `update-flake-lock.yml` opens a weekly `flake.lock` update PR. It needs the repository secret `FLAKE_UPDATE_TOKEN` (a fine-grained PAT with contents and pull-requests write) for `test.yml` to run on that PR, and the Actions setting "Allow GitHub Actions to create and approve pull requests".
 
 ## Architecture
 
@@ -71,7 +80,8 @@ modules/
     nextcloud/    # Nextcloud service user
   defaults.nix    # NixOS/homeManager defaults for every host, a headless server included
   tests.nix       # One `<host>-evaluates` check per host, plus `secrets-still-encrypted`
-packages/         # Custom packages (auto-exported via pkgs-by-name-for-flake-parts)
+packages/         # Custom packages (auto-exported via pkgs-by-name-for-flake-parts): bazecor, noctalia-sync, ...
+tapes/            # dotfiles-demo.tape (VHS, terminal only) and rice-demo.sh (desktop walkthrough)
 templates/        # Typst and Rails flake templates
 secrets/          # SOPS-encrypted keys, user passwords, and nixflix credentials
 ci/               # CI-only runtime module injected by `just ci`
@@ -138,13 +148,28 @@ miranda's local restic repo (`/var/backups/restic-repo`, `modules/aspects/utils/
 
 Secrets are managed with `sops-nix`. Encrypted files are `secrets/user-passwords.yaml`, `secrets/keys.yaml`, and `secrets/nixflix-keys.yaml`. Update recipients with `just sops-update` (or `just sou secrets/<file>`). `.sops.yaml` authorizes Aniket's key plus all three host keys. The SOPS GPG keys are derived from SSH host keys; `sops.gnupg.sshKeyPaths` checks both `/persist/etc/ssh/ssh_host_rsa_key` and `/etc/ssh/ssh_host_rsa_key`.
 
+### Desktop (andromeda)
+
+- **Hyprland** (`modules/aspects/desktop/hyprland.nix`, config in `_files/hyprland.lua`). The Lua file is linked out of the store (`mkOutOfStoreSymlink`), so saving it reloads the running session without a switch. Use `luac -p` to check syntax; do not run `Hyprland --verify-config`, it executes the `hyprland.start` commands. Dynamic per-workspace layouts: `hyprctl eval 'hl.workspace_rule({ workspace = "11", layout = "master" })'`. Window addresses are reused once a window dies; identify windows by `stableId`. Directional focus or window moves at a monitor edge carry over to the neighbouring monitor, so scripts must not use them. Terminals are wezterm windows that each attach a grouped tmux session.
+- **Cheatsheet hook:** changes to keybind sources (Hyprland, fish, tmux, anivim, yazi, git, lazygit) are blocked by pre-commit unless `modules/aspects/desktop/_files/cheatsheet.html` changes in the same commit; keep its bind counts in step.
+- **Noctalia v5** (`modules/aspects/desktop/noctalia/noctalia-v5.nix`): settings are declarative in `noctalia-full-config.toml`, merged with Stylix-owned values (`theme.mode`, `dock`/`notification`/`osd` `background_opacity`, `shell.font_family`) through `lib.recursiveUpdate` (a shallow `//` silently dropped keys). Changes made in the Settings window land in `~/.local/state/noctalia/settings.toml`, which overrides the declared file: run `just noctalia-sync` after a session in the GUI or a Noctalia bump, review the diff, rebuild, and delete the state file once it is all declared. `noctalia msg <command>` is its IPC (launcher, caffeine, DND, colour picker, annotate, ...).
+- **Greeter and file manager:** `noctalia-greeter.nix` replaces regreet with Noctalia Greeter (flake input following the stable nixpkgs so its libgbm matches the mesa driver; state in `/var/lib/noctalia-greeter`, persisted; appearance Sync is passwordless for `aniket`). `luciole.nix` adds Luciole as the FileChooser portal (`hyprland-portals.conf` prefers `luciole;gtk`); Dolphin stays as a second file manager.
+- **Launcher:** `SUPER+L` is walker; the wallpaper picker is a set of elephant menus shown by walker (`SUPER+W`). Pinning a wallpaper clears the queued `at` jobs of the hourly schedule; "Resume hourly schedule" restores them.
+- **Input methods:** fcitx5 with Mozc (Japanese), OpenBangla (Bengali, Avro phonetic) and the Probhat XKB layout, declared in `workstation.nix` and linked over `~/.config/fcitx5/profile`. Hyprland starts the daemon (`fcitx5 -d` in `hyprland.lua`; the XDG autostart entry never runs there). Do not set `ignoreUserConfig`: `SKIP_FCITX_USER_PATH` makes OpenBangla fail to load.
+- **Keyboard:** the Dygma Defy runs firmware 2.6 and is configured with Bazecor (`packages/bazecor`, newer than the pinned nixpkgs, overlaid in `modules/aspects/keyboard/default.nix`). Kanata (`keyboard/_files/kanata.kbd`) provides the chords and adaptive keys on top (chord window 50 ms). The firmware has native combos, but kanata is kept for the shift-aware chords.
+- **ydotool, not wtype,** for synthetic keys in scripts: wtype's virtual keymap makes Hyprland resolve `SUPER+<key>` to the wrong key (it triggered the lock screen).
+
 ### Formatter
 
 `nix fmt` runs treefmt with `nixfmt`, `deadnix`, `statix`, `shellcheck`, `ruff`, `taplo`, and `mdformat`. `toml-sort` is intentionally absent because it conflicted with taplo. Agent profiles and skill documents are excluded so Markdown formatting cannot break their YAML frontmatter. Configuration is in `modules/flake/formatter.nix`.
 
 ### Overlays
 
-`modules/defaults.nix` defines a `latestPackages` overlay that imports `inputs.latest` as `pkgs.latest` and pulls selected packages (including `_1password-gui`, `tailscale`, `jetbrains`, `kstars`, `obs-studio`, and `seerr`) into the stable nixpkgs set. NUR and Hyprland-contrib overlays are also applied. Other overlays come from aspects through the `nixpkgsOverlays` quirk: `awww` with AVIF support from `blazar.hyprland`, and grub2 with ZFS support from the andromeda host aspect.
+`modules/defaults.nix` defines a `latestPackages` overlay that imports `inputs.latest` as `pkgs.latest` and pulls selected packages (including `_1password-gui`, `tailscale`, `jetbrains`, `kstars`, `obs-studio`, and `seerr`) into the stable nixpkgs set. NUR and Hyprland-contrib overlays are also applied. Other overlays come from aspects through the `nixpkgsOverlays` quirk: `awww` with AVIF support from `blazar.hyprland`, `bazecor` from `packages/bazecor` in `blazar.keyboard`, and grub2 with ZFS support from the andromeda host aspect. OpenRGB plugins: `openrgb` comes from `latest` (Qt 6.12), so `modules/aspects/utils/openrgb.nix` builds the 1.1-compatible plugin releases from `latest` too; stable-built plugins fail to load into its Qt.
+
+### Flake inputs
+
+Inputs that bring their own nixpkgs bloat the lock and evaluation. `deploy-rs`, `impermanence`, `stylix`, `nix-vscode-extensions` and `hyprland-profile-switcher` follow `nixpkgs` (verified: no host derivation changes). Leave `hyprland`, `noctalia-v5`, `luciole`, `chaotic` and `determinate-nix` unfollowed (binary caches key on their own nixpkgs); `phone-deck`, `walker`, `elephant`, `hyprqt6engine` and `oh-my-pi` change what gets built if they follow. To test a `follows`, compare `nix eval --json .#nixosConfigurations --apply 'c: builtins.mapAttrs (_: v: v.config.system.build.toplevel.drvPath) c'` before and after.
 
 ## iii agent stack
 

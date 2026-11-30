@@ -33,6 +33,10 @@ STYLIX_OWNED = (
     "shell.font_family",
 )
 
+# Flipped at runtime by `palette-toggle` (SUPER+SHIFT+W) through the state file; the repo keeps the pinned palette,
+# so toggling to the wallpaper palette never gets synced in as the new default.
+RUNTIME_TOGGLES = ("theme.source", "theme.custom_palette", "theme.wallpaper_scheme")
+
 # The export emits these per monitor, but Noctalia itself flags them as an
 # unknown setting there (the bar-level value is the valid one).
 INVALID_MONITOR_KEYS = ("font_weight",)
@@ -183,7 +187,7 @@ def main():
     repo = tomllib.loads(repo_file.read_text())
     new, had_state = export_full(noctalia, repo_file)
 
-    for key in STYLIX_OWNED:
+    for key in STYLIX_OWNED + RUNTIME_TOGGLES:
         old_value = lookup(repo, key)
         if old_value is not None:
             assign(new, key, old_value)

@@ -432,6 +432,8 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("noctalia msg mic-mute"), {
 hl.bind(mod .. " + SHIFT + l", hl.dsp.exec_cmd("noctalia msg nightlight-toggle"))
 hl.bind(mod .. " + SHIFT + d", hl.dsp.exec_cmd("noctalia msg dock-toggle"))
 hl.bind(mod .. " + SHIFT + k", hl.dsp.exec_cmd("noctalia msg keyboard-layout-cycle"))
+-- Pinned Ryoku palette <-> palette from the wallpaper on screen
+hl.bind(mod .. " + SHIFT + w", hl.dsp.exec_cmd("palette-toggle"))
 -- Mouse from the keyboard: a grid overlay that narrows down to a click target
 hl.bind(mod .. " + K", hl.dsp.exec_cmd("wl-kbptr"))
 hl.bind(mod .. " + z", hl.dsp.workspace.toggle_special("term"))
@@ -920,7 +922,9 @@ hl.window_rule({
 hl.config({
     decoration = {
         rounding = 8,
-        dim_inactive = false,
+        -- No borders or gaps, so the dimmed inactive tiles are the focus cue.
+        dim_inactive = true,
+        dim_strength = 0.12,
         active_opacity = 0.98,
         blur = {
             enabled = true,

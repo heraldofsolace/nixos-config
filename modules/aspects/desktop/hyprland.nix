@@ -283,7 +283,7 @@ in
               ${clearAwwwJobs}
               mkdir -p "$(dirname ${currentWallpaper})"
               ln -sfn "$2" ${currentWallpaper}
-              exec awww img "$2" --transition-type center
+              exec awww img "$2" --transition-type any --transition-fps 165 --transition-duration 1.6
               ;;
             # The hour menu stores the chosen hour, then opens the wallpaper menu for it.
             choose-hour)
@@ -503,6 +503,7 @@ in
           grimblast
           uptime-nixos
           hass-report-status
+          palette-toggle
           show-keybindings
           snapshot
           hyprland-gamemode

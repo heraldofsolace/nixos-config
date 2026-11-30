@@ -6,29 +6,35 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
-  blazar.stylix.homeManager = { pkgs, ... }: {
-    stylix.enable = true;
+  blazar.stylix.homeManager =
+    { pkgs, ... }:
+    let
+      # Papirus with the red folder colour, to match the red accent (base08) of both palettes.
+      papirus = pkgs.papirus-icon-theme.override { color = "red"; };
+    in
+    {
+      stylix.enable = true;
 
-    stylix.targets.tmux.enable = false;
-    stylix.targets.hyprland.enable = false;
-    stylix.targets.vscode.enable = true;
-    stylix.targets.kde.enable = true;
-    stylix.targets.qt.enable = true;
-    stylix.targets.qt.platform = "qtct";
+      stylix.targets.tmux.enable = false;
+      stylix.targets.hyprland.enable = false;
+      stylix.targets.vscode.enable = true;
+      stylix.targets.kde.enable = true;
+      stylix.targets.qt.enable = true;
+      stylix.targets.qt.platform = "qtct";
 
-    home.packages = with pkgs; [
-      morewaita-icon-theme
-      adwaita-icon-theme
-      papirus-icon-theme
-    ];
-    gtk = {
-      enable = true;
-      iconTheme = {
-        name = "Papirus";
-        package = pkgs.papirus-icon-theme;
+      home.packages = with pkgs; [
+        morewaita-icon-theme
+        adwaita-icon-theme
+        papirus
+      ];
+      gtk = {
+        enable = true;
+        iconTheme = {
+          name = "Papirus";
+          package = papirus;
+        };
       };
     };
-  };
 
   blazar.stylix.nixos =
     {
@@ -119,5 +125,23 @@
           font = lib.mkForce (toString ryokuGrub.font);
           theme = lib.mkForce ryokuGrub.theme;
         };
+
+      # Boot splash between GRUB and the greeter, themed by Stylix's plymouth target: the NixOS snowflake in the
+      # palette's bone colour (base05) on base00, spinning. andromeda has no disk passphrase to prompt for (no LUKS, no
+      # ZFS key load), so the splash never has to take input. Try it with `just boot` before switching to it.
+      boot.plymouth.enable = lib.mkIf isAndromeda true;
+      boot.kernelParams = lib.mkIf isAndromeda [
+        "quiet"
+        "splash"
+        "loglevel=3"
+      ];
+      boot.consoleLogLevel = lib.mkIf isAndromeda 3;
+      boot.initrd.verbose = lib.mkIf isAndromeda false;
+      stylix.targets.plymouth.logo =
+        pkgs.runCommand "plymouth-logo.png" { nativeBuildInputs = [ pkgs.imagemagick ]; }
+          ''
+            magick ${pkgs.nixos-icons}/share/icons/hicolor/256x256/apps/nix-snowflake.png \
+              -fill '#${config.lib.stylix.colors.base05}' -colorize 100% png32:$out
+          '';
     };
 }
